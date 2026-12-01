@@ -203,7 +203,7 @@ value_after_optimization <- function(S, solver, start, tol, lambda, alpha) {
   best_method_table <- transform(grid, best_method = methods)
 }
 
-get_best_method <- function(p, graph_structure, lambda, alpha, cor_mod = NULL) {
+get_best_method <- function(p, graph_structure, lambda, alpha) {
   row_best <- best_method_table[
     best_method_table$p == p &
       best_method_table$lambda == lambda &

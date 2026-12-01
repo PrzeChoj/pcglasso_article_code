@@ -133,7 +133,6 @@ save_combined_plot <- function(plots, filename) {
 
 df_type_2_list <- prepare_data_for_plot_type_2(df_raw, group_keys, thr_f_diff_to_best, M)
 
-df_raw_filtered <- df_type_2_list$df_raw_filtered
 df_median_time <- df_type_2_list$df_median_time
 
 plots_type_2 <- lapply(selected_graphs, function(K_val) {

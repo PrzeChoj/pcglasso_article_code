@@ -101,10 +101,6 @@ sol_order <- c(
   "pcglassoFast_Dual / C", "pcglassoFast_Dual / I",
   "pcglassoFast_Primal / C", "pcglassoFast_Primal / I"
 )
-sol_order_2x3 <- c(
-  "pcglasso / C", "pcglassoFast_Dual / C", "pcglassoFast_Primal / C",
-  "pcglasso / I", "pcglassoFast_Dual / I", "pcglassoFast_Primal / I"
-)
 
 K_vals <- unique(df_raw_filtered$K_structure)
 
