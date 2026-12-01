@@ -107,7 +107,7 @@ carter_default_precision <- function(S) {
   precision_cor / tcrossprod(sqrt(diag(S)))
 }
 
-value_after_optimization <- function(S, solver, start, tol, lambda, alpha) {
+fit_from_start <- function(S, solver, start, tol, lambda, alpha) {
   p <- nrow(S)
   c_parameter <- 1 - alpha
 
@@ -117,7 +117,7 @@ value_after_optimization <- function(S, solver, start, tol, lambda, alpha) {
     stop("Unknown start: ", start)
   )
 
-  Sinv <- switch(solver,
+  switch(solver,
     pcglasso = pcglasso(
       S, lambda, c_parameter,
       Theta_start = starting_matrix,
@@ -131,7 +131,7 @@ value_after_optimization <- function(S, solver, start, tol, lambda, alpha) {
       solver_R = "Dual",
       tolerance = tol,
       max_iter = 10000
-    )$Sinv,
+    ),
     pcglassoFast_Primal = pcglassoFast(
       S,
       lambda = lambda, alpha = alpha,
@@ -140,10 +140,14 @@ value_after_optimization <- function(S, solver, start, tol, lambda, alpha) {
       solver_R = "Primal",
       tolerance = tol,
       max_iter = 10000
-    )$Sinv,
+    ),
     stop("Unknown solver: ", solver)
   )
+}
 
+value_after_optimization <- function(S, solver, start, tol, lambda, alpha) {
+  fit <- fit_from_start(S, solver, start, tol, lambda, alpha)
+  Sinv <- if (solver == "pcglasso") fit else fit$Sinv
   pcglasso_goal_function(S, lambda, alpha, Sinv)
 }
 
