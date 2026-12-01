@@ -108,6 +108,7 @@ carter_default_precision <- function(S) {
 }
 
 fit_from_start <- function(S, solver, start, tol, lambda, alpha) {
+  start_elapsed <- proc.time()[["elapsed"]]
   p <- nrow(S)
   c_parameter <- 1 - alpha
 
@@ -121,7 +122,7 @@ fit_from_start <- function(S, solver, start, tol, lambda, alpha) {
     pcglasso = pcglasso(
       S, lambda, c_parameter,
       Theta_start = starting_matrix,
-      threshold = tol
+      threshold = tol, start_elapsed = start_elapsed
     ),
     pcglassoFast_Dual = pcglassoFast(
       S,
@@ -130,7 +131,7 @@ fit_from_start <- function(S, solver, start, tol, lambda, alpha) {
       D0 = sqrt(diag(starting_matrix)),
       solver_R = "Dual",
       tolerance = tol,
-      max_iter = 10000
+      max_iter = 10000, start_elapsed = start_elapsed
     ),
     pcglassoFast_Primal = pcglassoFast(
       S,
@@ -139,7 +140,7 @@ fit_from_start <- function(S, solver, start, tol, lambda, alpha) {
       D0 = sqrt(diag(starting_matrix)),
       solver_R = "Primal",
       tolerance = tol,
-      max_iter = 10000
+      max_iter = 10000, start_elapsed = start_elapsed
     ),
     stop("Unknown solver: ", solver)
   )
