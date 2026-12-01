@@ -1,5 +1,15 @@
-# devtools::install_github("JackStorrorCarter/PCGLASSO")
-# devtools::install_github("PrzeChoj/pcglassoFast")
+if (!requireNamespace("PCGLASSO", quietly = TRUE) ||
+    !"start_elapsed" %in% names(formals(PCGLASSO::pcglasso))) {
+  stop("Appendix A requires the PCGLASSO fork with vector thresholds. Restart R and run:\n",
+       'remotes::install_github("PrzeChoj/PCGLASSO", ref = "5c93bf8806084d08055fed390fd3aa7ad7f188f3")',
+       call. = FALSE)
+}
+if (!requireNamespace("pcglassoFast", quietly = TRUE) ||
+    !"start_elapsed" %in% names(formals(pcglassoFast::pcglassoFast))) {
+  stop("Appendix A requires pcglassoFast with vector tolerances and start_elapsed. Restart R and run:\n",
+       'remotes::install_github("PrzeChoj/pcglassoFast", ref = "jcgs-experiments")',
+       call. = FALSE)
+}
 
 library(PCGLASSO)
 library(pcglassoFast)

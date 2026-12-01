@@ -22,8 +22,8 @@ install.packages(c(
 # Install pcglassoFast from the branch for the JCGS experiments
 remotes::install_github("PrzeChoj/pcglassoFast", ref = "jcgs-experiments")
 
-# Carter's PCGLASSO algorithm (for comparison) from GitHub
-remotes::install_github("JackStorrorCarter/PCGLASSO")
+# Carter's PCGLASSO fork with vector thresholds for Appendix A
+remotes::install_github("PrzeChoj/PCGLASSO", ref = "5c93bf8806084d08055fed390fd3aa7ad7f188f3")
 
 # SPACE: archived version (v0.1-1.1 is required for reproducibility)
 install.packages(
