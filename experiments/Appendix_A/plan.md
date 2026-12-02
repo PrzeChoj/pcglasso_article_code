@@ -23,7 +23,7 @@ For each pair `(K_structure, p)`:
 - construct `S = S_from_K_star(K_star, n)`
 
 These matrices `S` are generated once, with global seed:
-- `set.seed(2026)`
+- `set.seed(1234)`
 
 and saved in:
 - `./experiments/Appendix_A/res_data/instances.RData`
