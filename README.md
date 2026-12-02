@@ -16,7 +16,10 @@ Install all required dependencies:
 install.packages(c(
   "remotes", "Matrix", "glasso", "glmnet", "igraph",
   "ggplot2", "dplyr", "readr", "patchwork", "ggpatchwork",
-  "yaml", "pbapply", "microbenchmark", "parallel", "MASS"
+  "yaml", "pbapply", "microbenchmark", "parallel", "MASS",
+  "pbmcapply", "future", "future.apply", "tidyr", "tibble", "scales", "ragg",
+  "reshape2", "gridExtra", "ggraph", "ggrepel", "latex2exp",
+  "huge", "snow", "doSNOW", "foreach"
 ))
 
 # Install pcglassoFast from the branch for the JCGS experiments
