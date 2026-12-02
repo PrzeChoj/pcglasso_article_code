@@ -37,8 +37,15 @@ Then the same `S` is reused across all runs for a given `(K_structure, p)`.
 ### Tolerance grid
 - `tolerance_list = exp(seq(log(1e-2), log(1e-8), length.out = 12))`
 
-### Repeats
-- repeats per configuration: `M = 100`
+### Configuration and data files
+
+Set the number of repetitions per configuration (`M`) and the parameter grid in
+`0_parameters.R`. Both the simulation and the analysis read these settings from that file.
+
+Write and read all Appendix A `.RData` and `.csv` files directly in
+`experiments/Appendix_A/res_data/`. The CSV filenames shown below are examples for `M = 100`.
+If the saved results disagree with the configured settings, stop and report the discrepancy.
+For example, identify the configuration and the missing repetition indices.
 
 ### Algorithms compared
 The experiment compares:
@@ -104,8 +111,7 @@ Save all such objects in:
 Construct the full parameter grid:
 - `p x lambda x alpha x K_structure x solver x starting_point x tolerance`
 
-Then replicate each row `M = 100` times by adding repetition index:
-- `m in {1, ..., M}`
+Repeat each row `M` times, with repetition index `m in {1, ..., M}`.
 
 For every row of this replicated grid:
 1. load `S = instances[[K_structure]][[as.character(p)]]`
