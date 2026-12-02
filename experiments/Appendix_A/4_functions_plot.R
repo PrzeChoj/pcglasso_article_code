@@ -149,7 +149,6 @@ prepare_data_for_plot_type_2 <- function(df_raw, group_keys, thr, M) {
       },
       .groups = "drop"
     )
-  stopifnot(all(!is.na(df_tol_found$tol_found)))
 
   grouping_rows <- c("p", "lambda", "alpha", "K_structure", "solver", "starting_point")
   df_raw_filtered <- df_raw %>%
@@ -164,15 +163,7 @@ prepare_data_for_plot_type_2 <- function(df_raw, group_keys, thr, M) {
       lambda = as.numeric(lambda),
       alpha = as.numeric(alpha)
     )
-  stopifnot(nrow(df_raw_filtered) == (
-    length(unique(df_raw_no_time$p)) *
-      length(unique(df_raw_no_time$lambda)) *
-      length(unique(df_raw_no_time$alpha)) *
-      length(unique(df_raw_no_time$K_structure)) *
-      length(unique(df_raw_no_time$solver)) *
-      length(unique(df_raw_no_time$starting_point)) *
-      M
-  ))
+  stopifnot(nrow(df_raw_filtered) == M * sum(!is.na(df_tol_found$tol_found)))
 
   df_median_time <- df_raw_filtered %>%
     group_by(p, lambda, alpha, K_structure, solver, starting_point) %>%

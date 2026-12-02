@@ -1,3 +1,5 @@
+# 40 seconds on 110 cores of AMD Rome 7742
+
 # Results distributed with the article.
 data_dir <- "experiments/Appendix_A/res_data"
 data_dir <- normalizePath(data_dir, mustWork = TRUE)
