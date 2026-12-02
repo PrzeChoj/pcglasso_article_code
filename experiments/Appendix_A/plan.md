@@ -8,8 +8,8 @@
 - `K_structure in {hub_1, hub_09, AR2, random}`
 
 Interpretation:
-- `hub_1`: hub graph with partial correlation `-1 / sqrt(p)`
-- `hub_09`: hub graph with partial correlation `-0.9 / sqrt(p)`
+- `hub_1`: hub graph with hub–leaf partial correlation `1 / sqrt(p)`
+- `hub_09`: hub graph with hub–leaf partial correlation `0.9 / sqrt(p)`
 - `AR2`: AR2 graph
 - `random`: random graph
 
@@ -80,11 +80,16 @@ the tolerance passed to the solver is:
 with
 - `pcglasso_tolerance_multiplier = 1000`
 
-### Objective evaluation
-Each run returns the final objective value:
-- `f_end = value_after_optimization(S, solver, starting_point, tolerance, lambda, alpha)`
+### Objective and elapsed time
 
-and the elapsed runtime.
+Each JCGS fit uses the strictest requested tolerance from the start. For each threshold
+reached, the solver records the first full outer iteration that satisfies it (`n_iters`)
+and the elapsed time in seconds (`time`), including preparation of the starting point.
+Thresholds reached in the same iteration have the same time. After timing, the script
+computes `f_end` with `pcglasso_goal_function()` on the precision matrix from that iteration
+(`Theta` for Carter, `Sinv` for Fast).
+
+In the archived scalar experiment, each tolerance was timed in a separate fit.
 
 ---
 
@@ -109,19 +114,14 @@ Save all such objects in:
 ## Step 2 - Run simulations on the full grid
 
 Construct the full parameter grid:
-- `p x lambda x alpha x K_structure x solver x starting_point x tolerance`
+- `p x lambda x alpha x K_structure x solver x starting_point`
 
 Repeat each row `M` times, with repetition index `m in {1, ..., M}`.
 
 For every row of this replicated grid:
 1. load `S = instances[[K_structure]][[as.character(p)]]`
-2. if `solver == "pcglasso"`, multiply tolerance by `1000`
-3. run optimization
-4. record:
-   - `status`
-   - `time`
-   - `f_end`
-   - `error`
+2. pass the full decreasing `tolerance_list` to the solver in one call, applying the Carter multiplier as described above
+3. save one row per original tolerance with `status`, `time`, `f_end`, `n_iters`, and `error`
 
 Save all raw runs into one file:
 - `./experiments/Appendix_A/res_data/raw_M100.csv`
@@ -175,6 +175,8 @@ Using `summary_M100.csv` and `group_keys_with_best_value_M100.csv`, for each:
 - `(p, K_structure, lambda, alpha)`
 
 construct a scatter plot over all solvers, starting points, and tolerances.
+For the JCGS runs, the horizontal coordinate of each point is the median time
+to first reach that tolerance across the `M` repetitions.
 
 For each row define:
 - `time = time_median`
@@ -208,7 +210,7 @@ find the largest tolerance from `tolerance_list`, such that:
 Call this:
 - `tol_found`
 
-Then keep only runs with:
+Then keep only rows with:
 - `tolerance == tol_found`
 
 From these filtered runs:

@@ -61,8 +61,8 @@ selected_graphs <- c("hub_1", "hub_09", "AR2", "random")
 graph_label <- function(K_structure) {
   switch(
     K_structure,
-    "hub_1"  = "Hub, part_cor = -1 / sqrt(p)",
-    "hub_09" = "Hub, part_cor = -0.9 / sqrt(p)",
+    "hub_1"  = "Hub, part_cor = 1 / sqrt(p)",
+    "hub_09" = "Hub, part_cor = 0.9 / sqrt(p)",
     "AR2"    = "AR2",
     "random" = "Random",
     K_structure

@@ -214,8 +214,8 @@ compute_best_value_for_i <- function(i) {
 
 fmt_part_cor <- function(K_structure) {
   switch(K_structure,
-    "hub_1" = "part_cor = -1 / sqrt(p)",
-    "hub_09" = "part_cor = -0.9 / sqrt(p)",
+    "hub_1" = "part_cor = 1 / sqrt(p)",
+    "hub_09" = "part_cor = 0.9 / sqrt(p)",
     "AR2" = "a",
     "random" = "r",
     stop("Unknown K_structure: ", K_structure)
@@ -224,8 +224,8 @@ fmt_part_cor <- function(K_structure) {
 
 K_val_to_title <- function(K_val) {
   switch(K_val,
-    "hub_1" = "graph hub, partial correlation = -1 / sqrt(p)",
-    "hub_09" = "graph hub, partial correlation = -0.9 / sqrt(p)",
+    "hub_1" = "graph hub, partial correlation = 1 / sqrt(p)",
+    "hub_09" = "graph hub, partial correlation = 0.9 / sqrt(p)",
     "AR2" = "graph AR2",
     "random" = "graph random",
     stop("Unknown K_structure: ", K_structure)
