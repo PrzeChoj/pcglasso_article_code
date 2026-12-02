@@ -1,5 +1,7 @@
-M <- 10
-p_vec <- c(50, 100, 150, 200)
+#M <- 10
+M <- 1
+#p_vec <- c(50, 100, 150, 200)
+p_vec <- c(50)
 lambda_vec <- c(0.1, 0.2)
 alpha_vec <- c(0, 0.5)
 tolerance_list <- exp(seq(log(0.01), log(0.00000001), length.out = 12))
