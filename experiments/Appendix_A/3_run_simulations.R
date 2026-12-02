@@ -36,19 +36,11 @@ rownames(param_grid_M) <- NULL
 param_grid_M <- param_grid_M %>%
   arrange(desc(p))
 
-# Local installs may lack RemoteSha. Record checkout revisions separately from installed package metadata.
-checkout_sha <- function(path) {
-  if (!file.exists(file.path(path, ".git")) || !nzchar(Sys.which("git"))) return(NA_character_)
-  sha <- suppressWarnings(system2("git", c("-C", shQuote(path), "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE))
-  if (length(sha) == 1L && is.null(attr(sha, "status"))) sha else NA_character_
-}
-checkouts <- c(article = ".", pcglassoFast = "../pcglassoFast", PCGLASSO = "../PCGLASSO")
 packages <- c("pcglassoFast", "PCGLASSO")
 metadata <- list(
   instances_md5 = instances_md5,
   grid = param_grid, M = M, tolerances = tolerance_list, carter_multiplier = pcglasso_tolerance_multiplier,
   seed = seed, n_cores = n_cores, omp_threads = Sys.getenv("OMP_NUM_THREADS"),
-  checkout_sha = vapply(checkouts, checkout_sha, character(1)),
   package_paths = vapply(packages, find.package, character(1)),
   solver_calls = body(fit_from_start),
   solver_defaults = list(pcglassoFast = formals(pcglassoFast::pcglassoFast), PCGLASSO = formals(PCGLASSO::pcglasso)),
