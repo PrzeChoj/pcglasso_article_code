@@ -6,9 +6,7 @@ library(readr)
 source("./experiments/Appendix_A/0_parameters.R")
 source("./experiments/Appendix_A/2_functions_simulations.R")
 
-series_dir <- "./experiments/Appendix_A/res_data/jcgs"
-data_dir <- tempfile(paste0(format(Sys.time(), "%Y%m%d-%H%M%S"), "-"), tmpdir = series_dir)
-if (!dir.create(data_dir, recursive = TRUE)) stop("Cannot create results directory: ", data_dir)
+data_dir <- "experiments/Appendix_A/res_data"
 message("Saving this run in ", data_dir)
 
 n_cores <- max(1L, detectCores(logical = FALSE) - 1L, na.rm = TRUE)
