@@ -7,4 +7,4 @@ tolerance_list <- exp(seq(log(0.01), log(0.00000001), length.out = 12))
 graph_structure_vec <- c("hub_1", "hub_09", "AR2", "random")
 solver_vec <- c("pcglassoFast_Primal", "pcglassoFast_Dual", "pcglasso")
 starting_point_vec <- c("C", "I")
-pcglasso_tolerance_multiplier <- 10
+pcglasso_tolerance_multiplier <- 1000
