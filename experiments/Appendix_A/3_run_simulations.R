@@ -72,25 +72,30 @@ stopifnot(nrow(raw) == nrow(param_grid_M) * length(tolerance_list),
           !anyDuplicated(raw[c(names(param_grid_M), "tolerance")]))
 if (any(raw$status == "fail")) stop("A fit failed. See the error column in the raw CSV.")
 if (any(raw$status != "ok")) stop("Raw results saved. The current summary requires every threshold to be reached.")
-stopifnot(all(is.finite(raw$time)), all(is.finite(raw$f_end)))
+stopifnot(all(is.finite(raw$time)))
 
-# summary
-summary_data <- raw %>%
-  group_by(p, lambda, alpha, K_structure, solver, starting_point, tolerance) %>%
-  summarize(
-    time_median = median(time),
-    f_end_best = min(f_end),
-    f_end_worst = max(f_end),
-    f_end = mean(f_end),
-    .groups = "drop"
-  )
+repeat_groups <- raw %>%
+  group_by(p, lambda, alpha, K_structure, solver, starting_point, tolerance)
 
-if (all(abs(summary_data$f_end_worst - summary_data$f_end_best) < 1e-10)) {
-  message("All simuations arrived at the same point")
-} else {
-  message("There were simuations that arrived at different points!")
+for (field in c("f_end", "n_iters")) {
+  mismatch <- repeat_groups %>%
+    filter(!is.finite(.data[[field]]) | .data[[field]] != first(.data[[field]])) %>%
+    ungroup() %>%
+    slice_head(n = 1L)
+
+  if (nrow(mismatch) > 0L) {
+    keys <- c(group_vars(repeat_groups), "m")
+    stop("Invalid or inconsistent ", field, " for ",
+         paste(keys, unlist(mismatch[keys], use.names = FALSE), sep = "=", collapse = ", "),
+         ". See raw_M", M, ".csv.", call. = FALSE)
+  }
 }
 
-summary_data <- dplyr::select(summary_data, !starts_with("f_end_"))
+summary_data <- repeat_groups %>%
+  summarize(
+    time_median = median(time),
+    f_end = first(f_end),
+    .groups = "drop"
+  )
 
 write_csv(summary_data, file.path(data_dir, sprintf("summary_M%d.csv", M)))

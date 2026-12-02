@@ -133,17 +133,16 @@ Save all raw runs into one file:
 From the raw file, aggregate over repetitions separately for each:
 - `(p, lambda, alpha, K_structure, solver, starting_point, tolerance)`
 
-Compute:
-- `time_median = median(time)`
-- `f_end = mean(f_end)`
+Carter's PCGLASSO and the primal and dual pcglassoFast solvers are deterministic.
+For repeated fits on the same `S` with the same settings, the precision matrix,
+`f_end`, and `n_iters` agree exactly at each threshold. Elapsed time can vary.
 
-For `f_end`, this averaging is only a formal aggregation step. In the simulation output, for each fixed
-`(p, lambda, alpha, K_structure, solver, starting_point, tolerance)`, all `M = 100` values of `f_end`
-were the same, which matches the intended deterministic behavior of the solvers on a fixed input matrix `S`.
-Therefore, `mean(f_end)` is effectively identical to each individual replicated value.
-
-and save the summary to:
-- `./experiments/Appendix_A/res_data/summary_M100.csv`
+After saving the raw CSV, the simulation script checks that `f_end` and `n_iters`
+are finite and agree exactly across repetitions in each group. On a discrepancy,
+it reports the field, configuration, tolerance and repetition, and stops before
+writing the summary. For each group, record the median elapsed time as `time_median`
+and the common objective value as `f_end`. Save these rows in
+`./experiments/Appendix_A/res_data/summary_M100.csv`.
 
 Thus the summary file contains one row per:
 - method variant x tolerance x `(p, lambda, alpha, K_structure)`
