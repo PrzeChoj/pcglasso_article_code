@@ -8,6 +8,8 @@ source("./experiments/Appendix_A/2_functions_simulations.R")
 
 data_dir <- "experiments/Appendix_A/res_data"
 message("Saving this run in ", data_dir)
+instances_md5 <- unname(tools::md5sum(instances_file))
+if (is.na(instances_md5)) stop("Cannot compute MD5 for ", instances_file, call. = FALSE)
 
 n_cores <- max(1L, detectCores(logical = FALSE) - 1L, na.rm = TRUE)
 
@@ -42,7 +44,8 @@ checkout_sha <- function(path) {
 }
 checkouts <- c(article = ".", pcglassoFast = "../pcglassoFast", PCGLASSO = "../PCGLASSO")
 packages <- c("pcglassoFast", "PCGLASSO")
-saveRDS(list(
+metadata <- list(
+  instances_md5 = instances_md5,
   grid = param_grid, M = M, tolerances = tolerance_list, carter_multiplier = pcglasso_tolerance_multiplier,
   seed = seed, n_cores = n_cores, omp_threads = Sys.getenv("OMP_NUM_THREADS"),
   checkout_sha = vapply(checkouts, checkout_sha, character(1)),
@@ -50,7 +53,7 @@ saveRDS(list(
   solver_calls = body(fit_from_start),
   solver_defaults = list(pcglassoFast = formals(pcglassoFast::pcglassoFast), PCGLASSO = formals(PCGLASSO::pcglasso)),
   session = sessionInfo()
-), file.path(data_dir, sprintf("metadata_M%d.rds", M)))
+)
 
 start_time <- Sys.time()
 raw_list <- pbmclapply(
@@ -63,6 +66,7 @@ end_time <- Sys.time()
 
 print(end_time - start_time)
 write_csv(raw, file.path(data_dir, sprintf("raw_M%d.csv", M)))
+saveRDS(metadata, file.path(data_dir, sprintf("metadata_M%d.rds", M)))
 
 stopifnot(nrow(raw) == nrow(param_grid_M) * length(tolerance_list),
           !anyDuplicated(raw[c(names(param_grid_M), "tolerance")]))

@@ -1,7 +1,8 @@
 source("./experiments/Appendix_A/utils.R")
 source("./experiments/Appendix_A/0_parameters.R")
 
-load("./experiments/Appendix_A/res_data/instances.RData")
+instances_file <- "./experiments/Appendix_A/res_data/instances.RData"
+load(instances_file)
 
 brighten <- function(cols, amount = 0.45) {
   rgb <- grDevices::col2rgb(cols)
