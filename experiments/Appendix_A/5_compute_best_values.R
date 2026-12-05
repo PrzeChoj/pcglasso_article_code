@@ -9,6 +9,7 @@ library(readr)
 library(future.apply)
 
 source("./experiments/Appendix_A/4_functions_plot.R")
+load(file.path(data_dir, "instances.RData"))
 
 grid <- expand.grid(
   p = p_vec, lambda = lambda_vec, alpha = alpha_vec, K_structure = graph_structure_vec,

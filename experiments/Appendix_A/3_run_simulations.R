@@ -6,7 +6,6 @@ library(pbmcapply)
 library(dplyr)
 library(readr)
 
-source("./experiments/Appendix_A/0_parameters.R")
 source("./experiments/Appendix_A/2_functions_simulations.R")
 
 data_dir <- "experiments/Appendix_A/res_data"
@@ -60,25 +59,19 @@ print(end_time - start_time)
 write_csv(raw, file.path(data_dir, sprintf("raw_M%d.csv", M)))
 saveRDS(metadata, file.path(data_dir, sprintf("metadata_M%d.rds", M)))
 
+raw_keys <- c(names(param_grid_M), "tolerance")
 stopifnot(nrow(raw) == nrow(param_grid_M) * length(tolerance_list),
-          !anyDuplicated(raw[c(names(param_grid_M), "tolerance")]))
+          !anyDuplicated(raw[raw_keys]))
 if (any(raw$status == "fail")) stop("A fit failed. See the error column in the raw CSV.")
 if (any(raw$status != "ok")) stop("Raw results saved. The current summary requires every threshold to be reached.")
 stopifnot(all(is.finite(raw$time)))
 
-repeat_groups <- raw %>%
-  group_by(p, lambda, alpha, K_structure, m, solver, starting_point, tolerance)
-
 for (field in c("f_end", "n_iters")) {
-  mismatch <- repeat_groups %>%
-    filter(!is.finite(.data[[field]])) %>%
-    ungroup() %>%
-    slice_head(n = 1L)
-
-  if (nrow(mismatch) > 0L) {
-    keys <- group_vars(repeat_groups)
+  bad_row <- match(FALSE, is.finite(raw[[field]]))
+  if (!is.na(bad_row)) {
+    values <- unlist(raw[bad_row, raw_keys, drop = FALSE], use.names = FALSE)
     stop("Invalid ", field, " for ",
-         paste(keys, unlist(mismatch[keys], use.names = FALSE), sep = "=", collapse = ", "),
+         paste(raw_keys, values, sep = "=", collapse = ", "),
          ". See raw_M", M, ".csv.", call. = FALSE)
   }
 }

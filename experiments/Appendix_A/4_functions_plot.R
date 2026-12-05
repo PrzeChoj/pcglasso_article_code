@@ -1,9 +1,6 @@
 source("./experiments/Appendix_A/utils.R")
 source("./experiments/Appendix_A/0_parameters.R")
 
-instances_file <- "./experiments/Appendix_A/res_data/instances.RData"
-load(instances_file)
-
 brighten <- function(cols, amount = 0.45) {
   rgb <- grDevices::col2rgb(cols)
   rgb2 <- rgb + (255 - rgb) * amount
@@ -149,11 +146,9 @@ compute_best_value_for_i <- function(i) {
 }
 
 fmt_part_cor <- function(K_structure) {
-  switch(K_structure,
+  switch(as.character(K_structure),
     "hub_1" = "part_cor = 1 / sqrt(p)",
     "hub_09" = "part_cor = 0.9 / sqrt(p)",
-    "AR2" = "a",
-    "random" = "r",
     stop("Unknown K_structure: ", K_structure)
   )
 }

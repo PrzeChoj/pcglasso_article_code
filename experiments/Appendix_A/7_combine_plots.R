@@ -6,13 +6,8 @@ library(ggplot2)
 library(patchwork)
 library(dplyr)
 library(readr)
-library(ragg)
 
-source("./experiments/Appendix_A/utils.R")
-source("./experiments/Appendix_A/0_parameters.R")
 source("./experiments/Appendix_A/4_functions_plot.R")
-
-load("./experiments/Appendix_A/res_data/instances.RData")
 
 data_dir <- "./experiments/Appendix_A/res_data"
 plot_dir <- "./experiments/Appendix_A/plots"
