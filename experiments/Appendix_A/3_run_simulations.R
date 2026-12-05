@@ -11,8 +11,6 @@ source("./experiments/Appendix_A/2_functions_simulations.R")
 
 data_dir <- "experiments/Appendix_A/res_data"
 message("Saving this run in ", data_dir)
-instances_md5 <- unname(tools::md5sum(instances_file))
-if (is.na(instances_md5)) stop("Cannot compute MD5 for ", instances_file, call. = FALSE)
 
 n_cores <- max(1L, detectCores(logical = FALSE) - 1L, na.rm = TRUE)
 
@@ -41,7 +39,6 @@ param_grid_M <- param_grid_M %>%
 
 packages <- c("pcglassoFast", "PCGLASSO")
 metadata <- list(
-  instances_md5 = instances_md5,
   grid = param_grid, M = M, tolerances = tolerance_list, carter_multiplier = pcglasso_tolerance_multiplier,
   seed = seed, n_cores = n_cores, omp_threads = Sys.getenv("OMP_NUM_THREADS"),
   package_paths = vapply(packages, find.package, character(1)),

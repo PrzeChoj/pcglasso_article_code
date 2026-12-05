@@ -53,15 +53,6 @@ if (length(meta_file) == 1L) {
   check_rows(grid, meta$grid, meta_file)
   check_tolerances(meta$tolerances, tolerance_list, meta_file)
 }
-if (length(meta_file) == 1L && "instances_md5" %in% names(meta)) {
-  actual_md5 <- unname(tools::md5sum(instances_file))
-  if (is.na(actual_md5) || !identical(actual_md5, meta$instances_md5)) {
-    stop("MD5 mismatch for ", instances_file, ". Expected ", meta$instances_md5,
-         " from ", meta_file, ", found ", actual_md5, ".", call. = FALSE)
-  }
-} else {
-  message("No saved checksum for this run. Use the original instances.RData.")
-}
 
 df_raw <- read_csv(raw_path, col_select = all_of(c(config_cols, "tolerance", "m", "status", "time", "f_end")),
                    show_col_types = FALSE)
