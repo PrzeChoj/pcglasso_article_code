@@ -39,8 +39,9 @@ run_thresholds <- function(S, solver, start, tolerances, lambda, alpha) {
 }
 
 run_one <- function(row, tolerances) {
-  S <- instances[[row$K_structure]][[as.character(row$p)]]
-  if (is.null(S)) stop("Missing S for: ", row$K_structure, " p=", row$p)
+  S <- instances[[row$K_structure]][[as.character(row$p)]][[row$m]]
+  if (!is.matrix(S)) stop("Missing S for: ", row$K_structure, " p=", row$p, " m=", row$m,
+                          ". Run 1_instances_construction.R with the current M.")
 
   results <- run_thresholds(S, row$solver, row$starting_point, tolerances, row$lambda, row$alpha)
   data.frame(row, results, row.names = NULL)

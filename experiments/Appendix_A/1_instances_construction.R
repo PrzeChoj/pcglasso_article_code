@@ -9,8 +9,10 @@ for (graph_structure in graph_structure_vec) {
   for (p_index in seq_along(p_vec)) {
     p <- p_vec[p_index]
     n <- p * 2
-    K_star <- build_K_star(p, graph_structure)
-    list_for_p[[as.character(p)]] <- S_from_K_star(K_star, n)
+    list_for_p[[as.character(p)]] <- replicate(M, {
+      K_star <- build_K_star(p, graph_structure)
+      S_from_K_star(K_star, n)
+    }, simplify = FALSE)
   }
 
   instances[[graph_structure]] <- list_for_p
