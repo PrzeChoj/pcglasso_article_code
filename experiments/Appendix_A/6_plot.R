@@ -64,10 +64,11 @@ for (i in seq_len(nrow(panel_keys))) {
 #####
 # plots type 2
 thr_f_diff_to_best <- 1e-5
-df_type_2_list <- prepare_data_for_plot_type_2(dplyr::select(df_raw, -m), group_keys, thr_f_diff_to_best, M)
+df_type_2_list <- prepare_data_for_plot_type_2(df_raw, group_keys, thr_f_diff_to_best, M)
 
-df_raw_filtered <- df_type_2_list$df_raw_filtered
+instance_times <- df_type_2_list$instance_times
 df_median_time <- df_type_2_list$df_median_time
+write_csv(df_median_time, file.path(data_dir, sprintf("time_to_target_M%d.csv", M)))
 
 K_vals <- unique(df_median_time$K_structure)
 
@@ -90,10 +91,8 @@ sol_order <- c(
   "pcglassoFast_Primal / C", "pcglassoFast_Primal / I"
 )
 
-K_vals <- unique(df_raw_filtered$K_structure)
-
 for (K_val in K_vals) {
-  df_sub <- df_raw_filtered %>% filter(K_structure == K_val)
+  df_sub <- instance_times %>% filter(K_structure == K_val)
   plt <- make_violin_time_vs_p_plot(df_sub, K_val)
 
   out_file <- file.path(

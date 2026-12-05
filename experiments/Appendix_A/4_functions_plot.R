@@ -111,84 +111,31 @@ prepare_data_for_plot_type_1 <- function(info) {
 }
 
 prepare_data_for_plot_type_2 <- function(df_raw, group_keys, thr, M) {
-  # --- Consistency check: within each group f_end is constant ---
-  if (
-    any(df_raw %>%
-      group_by(p, lambda, alpha, K_structure, solver, starting_point, tolerance) %>%
-      summarise(span = max(f_end) - min(f_end), .groups = "drop") %>%
-      pull(span) != 0)) {
-    stop("Some simulations arrived at different f_end within the same group; analysis compromised.")
-  }
+  runs <- left_join(df_raw, group_keys, by = c("p", "lambda", "alpha", "K_structure", "m"),
+                    relationship = "many-to-one") %>%
+    mutate(gap = f_end - best_value, p = factor(p, levels = sort(unique(p))),
+           solver = factor(solver), starting_point = factor(starting_point, levels = c("C", "I")))
+  stopifnot(all(is.finite(runs$gap)), all(runs$gap >= 0))
 
-  df_raw_no_time <- df_raw %>%
-    dplyr::select(-time) %>%
-    distinct()
-
-  stopifnot(nrow(df_raw_no_time) == (
-    length(unique(df_raw_no_time$p)) *
-      length(unique(df_raw_no_time$lambda)) *
-      length(unique(df_raw_no_time$alpha)) *
-      length(unique(df_raw_no_time$K_structure)) *
-      length(unique(df_raw_no_time$solver)) *
-      length(unique(df_raw_no_time$starting_point)) *
-      length(unique(df_raw_no_time$tolerance))
-  ))
-
-  df_diff_to_best <- df_raw_no_time %>%
-    left_join(
-      group_keys,
-      by = c("p", "lambda", "alpha", "K_structure")
-    ) %>%
-    mutate(
-      f_diff_to_best = f_end - best_value,
-      .keep = "unused"
-    )
-  stopifnot(all(df_diff_to_best$f_diff_to_best >= 0))
-
-  df_tol_found <- df_diff_to_best %>%
-    group_by(p, lambda, alpha, K_structure, solver, starting_point) %>%
+  instance_times <- runs %>%
+    group_by(p, lambda, alpha, K_structure, solver, starting_point, m) %>%
     summarise(
-      tol_found = {
-        ok <- tolerance[f_diff_to_best < thr]
-        if (length(ok) == 0) NA_real_ else max(ok)
-      },
+      tol_found = if (any(gap < thr)) max(tolerance[gap < thr]) else NA_real_,
+      time = time[match(tol_found, tolerance)],
       .groups = "drop"
     )
 
-  grouping_rows <- c("p", "lambda", "alpha", "K_structure", "solver", "starting_point")
-  df_raw_filtered <- df_raw %>%
-    inner_join(df_tol_found, by = grouping_rows) %>%
-    filter(!is.na(tol_found), tolerance == tol_found) %>%
-    dplyr::select(-c(tol_found, tolerance, f_end)) %>%
-    mutate(
-      p = factor(p, levels = sort(unique(p))),
-      K_structure = factor(K_structure),
-      solver = factor(solver),
-      starting_point = factor(starting_point, levels = c("C", "I")),
-      lambda = as.numeric(lambda),
-      alpha = as.numeric(alpha)
-    )
-  stopifnot(nrow(df_raw_filtered) == M * sum(!is.na(df_tol_found$tol_found)))
-
-  df_median_time <- df_raw_filtered %>%
+  df_median_time <- instance_times %>%
     group_by(p, lambda, alpha, K_structure, solver, starting_point) %>%
     summarise(
-      median_time = median(time),
+      n_success = sum(!is.na(time)),
+      n_instances = n(),
+      median_time = median(time, na.rm = TRUE),
       .groups = "drop"
-    ) %>%
-    mutate(
-      p = factor(p, levels = sort(unique(p))),
-      K_structure = factor(K_structure, levels = sort(unique(K_structure))),
-      solver = factor(solver),
-      starting_point = factor(starting_point, levels = c("C", "I")),
-      lambda = as.numeric(lambda),
-      alpha = as.numeric(alpha)
     )
+  stopifnot(all(df_median_time$n_instances == M))
 
-  list(
-    df_raw_filtered = df_raw_filtered,
-    df_median_time = df_median_time
-  )
+  list(instance_times = instance_times, df_median_time = df_median_time)
 }
 
 compute_best_value_for_i <- function(i) {
@@ -222,6 +169,7 @@ K_val_to_title <- function(K_val) {
 }
 
 make_median_time_vs_p_plot <- function(df_sub, K_val) {
+  M <- unique(df_sub$n_instances)
   df_sub <- add_lam_alp_label(df_sub)
 
   ggplot(
@@ -234,14 +182,21 @@ make_median_time_vs_p_plot <- function(df_sub, K_val) {
       group = interaction(solver, starting_point)
     )
   ) +
-    geom_line(linewidth = 0.9) +
-    geom_point(size = 2.3) +
+    geom_line(linewidth = 0.9, na.rm = TRUE) +
+    geom_point(size = 2.3, na.rm = TRUE) +
+    geom_text(
+      data = filter(df_sub, n_success > 0, n_success < n_instances),
+      aes(label = paste0(n_success, "/", n_instances)), vjust = -0.7,
+      size = 3, show.legend = FALSE
+    ) +
     facet_wrap(~lam_alp, ncol = 2, scales = "free_y") +
     labs(
       title = "Time vs p",
       subtitle = K_val_to_title(K_val),
       x = "p",
       y = "Median time [s]",
+      caption = sprintf("Unlabelled points indicate %d/%d successes. Gaps indicate 0/%d.",
+                        M, M, M),
       color = "solver",
       linetype = "start"
     ) +
@@ -254,10 +209,13 @@ make_median_time_vs_p_plot <- function(df_sub, K_val) {
 }
 
 make_violin_time_vs_p_plot <- function(df_sub, K_val) {
+  slot_width <- 0.85 / length(sol_order)
   df_sub <- add_lam_alp_label(df_sub) %>%
     mutate(
-      sol_start = factor(interaction(solver, starting_point, sep = " / "), levels = sol_order)
-    )
+      sol_start = factor(interaction(solver, starting_point, sep = " / "), levels = sol_order),
+      x = as.integer(p) + slot_width * (as.integer(sol_start) - (length(sol_order) + 1) / 2)
+    ) %>%
+    mutate(n_success = sum(!is.na(time)), .by = c(p, lam_alp, sol_start))
 
   sol_levels <- levels(df_sub$solver)
   base_cols <- setNames(hue_pal()(length(sol_levels)), sol_levels)
@@ -268,16 +226,20 @@ make_violin_time_vs_p_plot <- function(df_sub, K_val) {
     setNames(bright_cols, paste0(sol_levels, " / I"))
   )
 
-  plt_main <- ggplot(df_sub, aes(x = p, y = time, fill = sol_start, col = sol_start)) +
+  plt_main <- ggplot(df_sub, aes(x = x, y = time, fill = sol_start, col = sol_start,
+                                 group = interaction(p, sol_start))) +
     geom_violin(
-      position = position_dodge(width = 0.85),
-      scale = "width",
-      linewidth = 0.25
+      data = filter(df_sub, n_success >= 2, !is.na(time)),
+      width = slot_width, position = "identity", scale = "width", linewidth = 0.25,
+      orientation = "x"
     ) +
+    geom_point(data = filter(df_sub, n_success == 1, !is.na(time))) +
+    scale_x_continuous(breaks = seq_len(nlevels(df_sub$p)), labels = levels(df_sub$p),
+                       limits = c(0.5, nlevels(df_sub$p) + 0.5)) +
     facet_wrap(~lam_alp, ncol = 2) +
     scale_y_log10(labels = label_number()) +
-    scale_fill_manual(values = col_map) +
-    scale_color_manual(values = col_map) +
+    scale_fill_manual(values = col_map, limits = names(col_map)) +
+    scale_color_manual(values = col_map, limits = names(col_map)) +
     labs(
       title = "Time vs p",
       subtitle = K_val_to_title(K_val),

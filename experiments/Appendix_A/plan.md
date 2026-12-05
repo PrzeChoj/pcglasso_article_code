@@ -213,7 +213,8 @@ Compute the median runtime over instances that reached the target. Report the
 number that reached it out of all `M` instances. If none reached it, report
 `0/M` and leave the median time missing.
 
-This produces one runtime summary per:
+Script 6 saves the median time, number of successes and total number of instances
+in `time_to_target_M10.csv`, with one row per:
 - `(p, K_structure, lambda, alpha, solver, starting_point)`
 
 ### Type 2a - Median time vs p
@@ -245,6 +246,7 @@ The experiment produces:
 - `raw_M10.csv`
 - `best_starts_M10.rds`
 - `summary_M10.csv`
+- `time_to_target_M10.csv`
 - `group_keys_with_best_value_M10.csv`
 
 ### Plots

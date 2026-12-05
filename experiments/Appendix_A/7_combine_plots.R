@@ -139,7 +139,7 @@ save_combined_plot(plots_type_1, file.path(out_dir, "Appendix_A_p200_lambda0_1_a
 # Combined figure 1: median_time_vs_p
 # ------------------------------------------------------------------
 
-df_type_2_list <- prepare_data_for_plot_type_2(dplyr::select(df_raw, -m), group_keys, thr_f_diff_to_best, M)
+df_type_2_list <- prepare_data_for_plot_type_2(df_raw, group_keys, thr_f_diff_to_best, M)
 
 df_median_time <- df_type_2_list$df_median_time
 
