@@ -42,8 +42,8 @@ All solvers, starts and regularization settings use the same `S` within each `(K
 Set the number of independent instances per graph structure and dimension (`M`) and the parameter grid in
 `0_parameters.R`. Both the simulation and the analysis read these settings from that file.
 
-Write and read all Appendix A `.RData` and `.csv` files directly in
-`experiments/Appendix_A/res_data/`. The CSV filenames shown below are examples for `M = 10`.
+Write and read all Appendix A `.RData`, `.rds` and `.csv` files directly in
+`experiments/Appendix_A/res_data/`. The filenames shown below are examples for `M = 10`.
 If the saved results disagree with the configured settings, stop and report the discrepancy.
 For example, identify the configuration and the missing repetition indices.
 
@@ -137,6 +137,11 @@ are finite. The solvers are deterministic on a fixed input. With independent
 samples, `f_end` and `n_iters` can vary across `m`. Keep the instance index until
 each objective value has been compared with its own reference.
 
+For each `(p, K_structure, m, lambda, alpha)`, select the lowest `f_end` across
+all six solver–start pairs and all recorded tolerances. Script 3 saves the
+corresponding precision matrix (`Theta`), solver, start, tolerance and `f_end`
+with those keys in `res_data/best_starts_M10.rds`.
+
 ---
 
 ## Step 4 - Compute benchmark best values
@@ -148,8 +153,8 @@ compute a reference `best_value`.
 
 The benchmark is obtained as:
 - take the smallest observed `f_end` across solvers, starts and tolerances for this instance and penalty pair as `best_value_from_simulations`
-- recover the corresponding precision matrix by repeating the selected fit with its original tolerance vector and taking the result at the selected threshold
-- warm-start a strict fit of the selected solver from that matrix and record its objective as `best_value_calculated`
+- read the matching row from `best_starts_M10.rds` and check its `f_end` against `best_value_from_simulations`
+- warm-start the saved solver on the same instance at tolerance `1e-12`, using `Theta_start = Theta` for Carter or `R0 = cov2cor(Theta)` and `D0 = sqrt(diag(Theta))` for Fast. Record its objective as `best_value_calculated`
 
 and finally:
 - `best_value = min(best_value_calculated, best_value_from_simulations)`
@@ -238,6 +243,7 @@ The experiment produces:
 ### Data files
 - `instances.RData`
 - `raw_M10.csv`
+- `best_starts_M10.rds`
 - `summary_M10.csv`
 - `group_keys_with_best_value_M10.csv`
 
