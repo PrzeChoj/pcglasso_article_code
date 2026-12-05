@@ -6,7 +6,7 @@ data_dir <- normalizePath(data_dir, mustWork = TRUE)
 
 library(dplyr)
 library(readr)
-library(future.apply)
+library(pbmcapply)
 
 source("./experiments/Appendix_A/4_functions_plot.R")
 load(file.path(data_dir, "instances.RData"))
@@ -83,14 +83,14 @@ group_keys <- best_starts[instance_cols]
 n_cores <- min(nrow(group_keys), max(1L, parallel::detectCores(logical = FALSE) - 1L, na.rm = TRUE))
 
 start_time <- Sys.time()
-plan(multisession, workers = n_cores)
 
-best_values <- future_sapply(seq_len(nrow(group_keys)), compute_best_value_for_i)
+results <- pbmclapply(seq_len(nrow(group_keys)), compute_best_value_for_i, mc.cores = n_cores)
+best_values <- vapply(results, identity, numeric(1))
 
 stopifnot(all(is.finite(best_values)))
 
 group_keys <- group_keys %>%
-  mutate(best_value = pmin(as.numeric(best_values), best_starts$raw_min))
+  mutate(best_value = pmin(best_values, best_starts$raw_min))
 
 out_path <- file.path(data_dir, sprintf("group_keys_with_best_value_M%d.csv", M))
 write_csv(group_keys, out_path)
