@@ -51,12 +51,12 @@ metadata <- list(
 )
 
 start_time <- Sys.time()
-raw_list <- pbmclapply(
+runs <- pbmclapply(
   seq_len(nrow(param_grid_M)),
   function(i) run_one(param_grid_M[i, ], tolerance_list),
   mc.cores = n_cores, mc.set.seed = TRUE
 )
-raw <- bind_rows(raw_list)
+raw <- bind_rows(lapply(runs, "[[", "raw"))
 end_time <- Sys.time()
 
 print(end_time - start_time)
@@ -70,17 +70,17 @@ if (any(raw$status != "ok")) stop("Raw results saved. The current summary requir
 stopifnot(all(is.finite(raw$time)))
 
 repeat_groups <- raw %>%
-  group_by(p, lambda, alpha, K_structure, solver, starting_point, tolerance)
+  group_by(p, lambda, alpha, K_structure, m, solver, starting_point, tolerance)
 
 for (field in c("f_end", "n_iters")) {
   mismatch <- repeat_groups %>%
-    filter(!is.finite(.data[[field]]) | .data[[field]] != first(.data[[field]])) %>%
+    filter(!is.finite(.data[[field]])) %>%
     ungroup() %>%
     slice_head(n = 1L)
 
   if (nrow(mismatch) > 0L) {
-    keys <- c(group_vars(repeat_groups), "m")
-    stop("Invalid or inconsistent ", field, " for ",
+    keys <- group_vars(repeat_groups)
+    stop("Invalid ", field, " for ",
          paste(keys, unlist(mismatch[keys], use.names = FALSE), sep = "=", collapse = ", "),
          ". See raw_M", M, ".csv.", call. = FALSE)
   }
@@ -94,3 +94,15 @@ summary_data <- repeat_groups %>%
   )
 
 write_csv(summary_data, file.path(data_dir, sprintf("summary_M%d.csv", M)))
+
+candidates <- bind_rows(lapply(runs, function(run) {
+  best <- run$raw[which.min(run$raw$f_end), c(names(param_grid_M), "tolerance", "f_end")]
+  best$Theta <- list(run$Theta)
+  best
+}))
+best_starts <- candidates %>%
+  group_by(K_structure, p, m, lambda, alpha) %>%
+  slice_min(f_end, n = 1, with_ties = FALSE) %>%
+  ungroup()
+
+saveRDS(best_starts, file.path(data_dir, sprintf("best_starts_M%d.rds", M)))

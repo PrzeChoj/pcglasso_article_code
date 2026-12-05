@@ -17,7 +17,7 @@ run_thresholds <- function(S, solver, start, tolerances, lambda, alpha) {
   if (inherits(fits, "error")) {
     result$status <- "fail"
     result$error <- conditionMessage(fits)
-    return(result)
+    return(list(raw = result, Theta = NULL))
   }
 
   for (i in seq_along(tolerances)) {
@@ -35,7 +35,11 @@ run_thresholds <- function(S, solver, start, tolerances, lambda, alpha) {
       result$f_end[i] <- value
     }
   }
-  result
+  best <- which.min(result$f_end)
+  Theta <- if (length(best)) {
+    if (solver == "pcglasso") fits[[best]]$Theta else fits[[best]]$Sinv
+  }
+  list(raw = result, Theta = Theta)
 }
 
 run_one <- function(row, tolerances) {
@@ -44,5 +48,6 @@ run_one <- function(row, tolerances) {
                           ". Run 1_instances_construction.R with the current M.")
 
   results <- run_thresholds(S, row$solver, row$starting_point, tolerances, row$lambda, row$alpha)
-  data.frame(row, results, row.names = NULL)
+  results$raw <- data.frame(row, results$raw, row.names = NULL)
+  results
 }
