@@ -36,6 +36,7 @@ All solvers, starts and regularization settings use the same `S` within each `(K
 
 ### Tolerance grid
 - `tolerance_list = exp(seq(log(1e-2), log(1e-8), length.out = 12))`
+- `strict_tolerance <- 1e-10` in `0_parameters.R` sets the tolerance for the reference fits in script 5.
 
 ### Configuration and data files
 
@@ -154,7 +155,7 @@ compute a reference `best_value`.
 The benchmark is obtained as:
 - take the smallest observed `f_end` across solvers, starts and tolerances for this instance and penalty pair as `best_value_from_simulations`
 - read the matching row from `best_starts_M10.rds` and check its `f_end` against `best_value_from_simulations`
-- warm-start the saved solver on the same instance at tolerance `1e-12`, using `Theta_start = Theta` for Carter or `R0 = cov2cor(Theta)` and `D0 = sqrt(diag(Theta))` for Fast. Record its objective as `best_value_calculated`
+- for every instance and penalty pair, warm-start `pcglassoFast_Dual` from the saved `Theta`, using `R0 = cov2cor(Theta)`, `D0 = sqrt(diag(Theta))` and `tolerance = strict_tolerance`. Record its objective as `best_value_calculated`
 
 and finally:
 - `best_value = min(best_value_calculated, best_value_from_simulations)`

@@ -139,7 +139,7 @@ compute_best_value_for_i <- function(i) {
   info <- best_starts[i, ]
   S <- instances[[info$K_structure]][[as.character(info$p)]][[info$m]]
   refined_value <- value_after_optimization(
-    S, info$solver, info$starting_point, 1e-12, info$lambda, info$alpha,
+    S, "pcglassoFast_Dual", info$starting_point, strict_tolerance, info$lambda, info$alpha,
     starting_matrix = info$Theta[[1L]]
   )
   min(info$f_end, refined_value)
