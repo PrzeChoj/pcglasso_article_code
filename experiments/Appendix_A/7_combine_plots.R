@@ -23,34 +23,20 @@ dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 # Read data
 # ------------------------------------------------------------------
 
-summary_path <- file.path(data_dir, sprintf("summary_M%d.csv", M))
-df_all <- read_csv(summary_path, show_col_types = FALSE)
-
-expected_columns <- c(
-  "p", "lambda", "alpha", "K_structure", "solver", "starting_point",
-  "tolerance", "time_median", "f_end"
-)
-stopifnot(all(expected_columns %in% names(df_all)))
-
 raw_path <- file.path(data_dir, sprintf("raw_M%d.csv", M))
 df_raw <- read_csv(raw_path, show_col_types = FALSE)
 
 if (any(df_raw$status != "ok")) stop("Simulation FAILED: non-ok status present")
 if (anyNA(df_raw$time) || anyNA(df_raw$f_end)) stop("Simulation FAILED: NA in time or f_end")
-df_raw <- dplyr::select(df_raw, -c("m", "status", "error")) %>%
+df_raw <- dplyr::select(df_raw, -c("status", "error")) %>%
   filter(p >= 50)
-
-df_all <- df_all %>%
-  mutate(
-    time = time_median,
-    value = f_end,
-    alg = solver,
-    init = starting_point
-  )
 
 group_keys_path <- file.path(data_dir, sprintf("group_keys_with_best_value_M%d.csv", M))
 group_keys <- read_csv(group_keys_path, show_col_types = FALSE)
-stopifnot(all(c("p", "lambda", "alpha", "K_structure", "best_value") %in% names(group_keys)))
+stopifnot(all(c("p", "lambda", "alpha", "K_structure", "m", "best_value") %in% names(group_keys)))
+
+df_all <- summarize_type_1(df_raw, group_keys)
+panel_keys <- distinct(df_all, p, lambda, alpha, K_structure)
 
 # ------------------------------------------------------------------
 # Helpers
@@ -70,10 +56,10 @@ graph_label <- function(K_structure) {
 }
 
 thr_f_diff_to_best <- 1e-5
-make_type_1_single_plot <- function(i) {
-  x <- prepare_data_for_plot_type_1(i)
+make_type_1_single_plot <- function(info) {
+  x <- prepare_data_for_plot_type_1(info)
 
-  ggplot(x$df, aes(x = time, y = value_shifted, color = alg, shape = init)) +
+  ggplot(x$df, aes(x = time_median, y = value_shifted, color = solver, shape = starting_point)) +
     geom_point(size = 4) +
     scale_shape_manual(values = c(C = 20, I = 8)) +
     scale_y_log10(
@@ -86,7 +72,7 @@ make_type_1_single_plot <- function(i) {
     labs(
       title = graph_label(x$df$K_structure[1]),
       x = "Median Time [s]",
-      y = "Objective difference to best (log-scale)",
+      y = "Median objective difference to best (log-scale)",
       color = "Algorithm",
       shape = "Init"
     ) +
@@ -128,25 +114,10 @@ save_combined_plot <- function(plots, filename) {
 }
 
 # ------------------------------------------------------------------
-# Combined figure 1: median_time_vs_p
-# ------------------------------------------------------------------
-
-df_type_2_list <- prepare_data_for_plot_type_2(df_raw, group_keys, thr_f_diff_to_best, M)
-
-df_median_time <- df_type_2_list$df_median_time
-
-plots_type_2 <- lapply(selected_graphs, function(K_val) {
-  df_sub <- df_median_time %>% filter(K_structure == K_val)
-  make_type_2_single_plot(df_sub, K_val)
-})
-
-save_combined_plot(plots_type_2, file.path(out_dir, "Appendix_A_median_time_vs_p.png"))
-
-# ------------------------------------------------------------------
 # Combined figure 2: selected type_1 plots
 # ------------------------------------------------------------------
 
-group_keys_sub <- group_keys %>%
+group_keys_sub <- panel_keys %>%
   filter(
     p == 200,
     lambda == 0.1,
@@ -158,24 +129,26 @@ group_keys_sub <- group_keys %>%
 
 stopifnot(nrow(group_keys_sub) == 4)
 
-make_key <- function(df) {
-  paste(
-    df$p,
-    sprintf("%.1f", df$lambda),
-    sprintf("%.1f", df$alpha),
-    df$K_structure,
-    sep = "|"
-  )
-}
-
-idx <- match(
-  make_key(group_keys_sub),
-  make_key(group_keys)
-)
-
-plots_type_1 <- lapply(idx, make_type_1_single_plot)
+plots_type_1 <- lapply(seq_len(nrow(group_keys_sub)), function(i) {
+  make_type_1_single_plot(group_keys_sub[i, ])
+})
 
 save_combined_plot(plots_type_1, file.path(out_dir, "Appendix_A_p200_lambda0_1_alpha0.png"))
+
+# ------------------------------------------------------------------
+# Combined figure 1: median_time_vs_p
+# ------------------------------------------------------------------
+
+df_type_2_list <- prepare_data_for_plot_type_2(dplyr::select(df_raw, -m), group_keys, thr_f_diff_to_best, M)
+
+df_median_time <- df_type_2_list$df_median_time
+
+plots_type_2 <- lapply(selected_graphs, function(K_val) {
+  df_sub <- df_median_time %>% filter(K_structure == K_val)
+  make_type_2_single_plot(df_sub, K_val)
+})
+
+save_combined_plot(plots_type_2, file.path(out_dir, "Appendix_A_median_time_vs_p.png"))
 
 end_time <- Sys.time()
 message("Done.")

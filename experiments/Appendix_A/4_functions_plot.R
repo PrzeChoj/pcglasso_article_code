@@ -63,13 +63,18 @@ add_lam_alp_label <- function(df_sub) {
     )
 }
 
-prepare_data_for_plot_type_1 <- function(i) {
-  info <- group_keys[i, ]
+summarize_type_1 <- function(df_raw, group_keys) {
+  runs <- left_join(df_raw, group_keys, by = c("p", "lambda", "alpha", "K_structure", "m"),
+                    relationship = "many-to-one")
+  stopifnot(all(is.finite(runs$best_value)))
 
-  if (is.na(info$best_value) || !is.finite(info$best_value)) {
-    stop("Missing/invalid best_value for row i = ", i)
-  }
+  runs %>%
+    group_by(p, lambda, alpha, K_structure, solver, starting_point, tolerance) %>%
+    summarise(time_median = median(time), gap_median = median(f_end - best_value),
+              .groups = "drop")
+}
 
+prepare_data_for_plot_type_1 <- function(info) {
   df <- df_all %>%
     filter(
       p == info$p,
@@ -77,7 +82,7 @@ prepare_data_for_plot_type_1 <- function(i) {
       alpha == info$alpha,
       K_structure == info$K_structure
     ) %>%
-    mutate(value_shifted = pmax(value - info$best_value, 1e-10))
+    mutate(value_shifted = pmax(gap_median, 1e-10))
 
   graph_label <- if (info$K_structure %in% c("hub_1", "hub_09")) "Graph hub" else sprintf("Graph %s", info$K_structure)
   part_cor_label <- if (info$K_structure %in% c("hub_1", "hub_09")) fmt_part_cor(info$K_structure) else NULL

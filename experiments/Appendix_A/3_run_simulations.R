@@ -83,15 +83,6 @@ for (field in c("f_end", "n_iters")) {
   }
 }
 
-summary_data <- repeat_groups %>%
-  summarize(
-    time_median = median(time),
-    f_end = first(f_end),
-    .groups = "drop"
-  )
-
-write_csv(summary_data, file.path(data_dir, sprintf("summary_M%d.csv", M)))
-
 candidates <- bind_rows(lapply(runs, function(run) {
   best <- run$raw[which.min(run$raw$f_end), c(names(param_grid_M), "tolerance", "f_end")]
   best$Theta <- list(run$Theta)

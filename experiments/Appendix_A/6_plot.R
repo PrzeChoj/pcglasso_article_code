@@ -21,41 +21,29 @@ dir.create(plot_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(file.path(plot_dir, "type_1"), showWarnings = FALSE, recursive = TRUE)
 dir.create(file.path(plot_dir, "type_2"), showWarnings = FALSE, recursive = TRUE)
 
-# read summary
-summary_path <- file.path(data_dir, sprintf("summary_M%d.csv", M))
-df_all <- read_csv(summary_path, show_col_types = FALSE)
-# expected columns
-expected_columns <- c("p", "lambda", "alpha", "K_structure", "solver", "starting_point", "tolerance", "time_median", "f_end")
-stopifnot(all(expected_columns %in% names(df_all)))
-
-# read raw
 raw_path <- file.path(data_dir, sprintf("raw_M%d.csv", M))
 df_raw <- read_csv(raw_path, show_col_types = FALSE)
 # --- Validate df_raw ---
 if (any(df_raw$status != "ok")) stop("Simulation FAILED: non-ok status present")
 if (anyNA(df_raw$time) || anyNA(df_raw$f_end)) stop("Simulation FAILED: NA in time or f_end")
-df_raw <- dplyr::select(df_raw, -c("m", "status", "error"))
+df_raw <- dplyr::select(df_raw, -c("status", "error"))
 
-
-df_all <- df_all %>%
-  mutate(
-    time = time_median,
-    value = f_end,
-    alg = solver,
-    init = starting_point
-  )
 
 group_keys_path <- file.path(data_dir, sprintf("group_keys_with_best_value_M%d.csv", M))
 group_keys <- read_csv(group_keys_path, show_col_types = FALSE)
-stopifnot(all(c("p", "lambda", "alpha", "K_structure", "best_value") %in% names(group_keys)))
+stopifnot(all(c("p", "lambda", "alpha", "K_structure", "m", "best_value") %in% names(group_keys)))
+
+df_all <- summarize_type_1(df_raw, group_keys)
+panel_keys <- distinct(df_all, p, lambda, alpha, K_structure)
+write_csv(df_all, file.path(data_dir, sprintf("summary_M%d.csv", M)))
 
 
 #####
 # make plots type 1:
-for (i in seq_len(nrow(group_keys))) {
-  x <- prepare_data_for_plot_type_1(i)
+for (i in seq_len(nrow(panel_keys))) {
+  x <- prepare_data_for_plot_type_1(panel_keys[i, ])
 
-  plt <- ggplot(x$df, aes(x = time, y = value_shifted, color = alg, shape = init)) +
+  plt <- ggplot(x$df, aes(x = time_median, y = value_shifted, color = solver, shape = starting_point)) +
     geom_point(size = 4) +
     scale_shape_manual(values = c(C = 20, I = 8)) +
     scale_y_log10() +
@@ -64,7 +52,7 @@ for (i in seq_len(nrow(group_keys))) {
       title = "PCGLASSO vs pcglassoFast Dual vs pcglassoFast Primal",
       subtitle = x$subtitle,
       x = "Median Time [s]",
-      y = "Objective difference to best (log-scale)"
+      y = "Median objective difference to best (log-scale)"
     ) +
     theme_bw(base_size = 14)
 
@@ -76,7 +64,7 @@ for (i in seq_len(nrow(group_keys))) {
 #####
 # plots type 2
 thr_f_diff_to_best <- 1e-5
-df_type_2_list <- prepare_data_for_plot_type_2(df_raw, group_keys, thr_f_diff_to_best, M)
+df_type_2_list <- prepare_data_for_plot_type_2(dplyr::select(df_raw, -m), group_keys, thr_f_diff_to_best, M)
 
 df_raw_filtered <- df_type_2_list$df_raw_filtered
 df_median_time <- df_type_2_list$df_median_time
