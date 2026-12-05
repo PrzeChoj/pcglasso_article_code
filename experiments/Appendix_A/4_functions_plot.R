@@ -179,9 +179,11 @@ make_median_time_vs_p_plot <- function(df_sub, K_val) {
   ) +
     geom_line(linewidth = 0.9, na.rm = TRUE) +
     geom_point(size = 2.3, na.rm = TRUE) +
-    geom_text(
+    ggrepel::geom_text_repel(
       data = filter(df_sub, n_success > 0, n_success < n_instances),
-      aes(label = paste0(n_success, "/", n_instances)), vjust = -0.7,
+      aes(label = paste0(n_success, "/", n_instances)), hjust = 0, vjust = -0.7,
+      nudge_x = 0.11, direction = "y", box.padding = 0.1, seed = 1,
+      max.overlaps = Inf, segment.color = NA, bg.colour = "white",
       size = 3, show.legend = FALSE
     ) +
     facet_wrap(~lam_alp, ncol = 2, scales = "free_y") +
