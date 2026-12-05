@@ -1,4 +1,4 @@
-# 40 seconds on 110 cores of AMD Rome 7742
+# 60 seconds on 7 cores of Apple MacBook Air M2
 
 # Results distributed with the article.
 data_dir <- "experiments/Appendix_A/res_data"
