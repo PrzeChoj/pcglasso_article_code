@@ -107,16 +107,17 @@ carter_default_precision <- function(S) {
   precision_cor / tcrossprod(sqrt(diag(S)))
 }
 
-fit_from_start <- function(S, solver, start, tol, lambda, alpha) {
+fit_from_start <- function(S, solver, start, tol, lambda, alpha, starting_matrix = NULL) {
   start_elapsed <- proc.time()[["elapsed"]]
-  p <- nrow(S)
   c_parameter <- 1 - alpha
 
-  starting_matrix <- switch(start,
-    I = diag(p),
-    C = if (solver == "pcglasso") NULL else carter_default_precision(S),
-    stop("Unknown start: ", start)
-  )
+  if (is.null(starting_matrix)) {
+    starting_matrix <- switch(start,
+      I = diag(nrow(S)),
+      C = if (solver == "pcglasso") NULL else carter_default_precision(S),
+      stop("Unknown start: ", start)
+    )
+  }
 
   switch(solver,
     pcglasso = pcglasso(
@@ -146,8 +147,8 @@ fit_from_start <- function(S, solver, start, tol, lambda, alpha) {
   )
 }
 
-value_after_optimization <- function(S, solver, start, tol, lambda, alpha) {
-  fit <- fit_from_start(S, solver, start, tol, lambda, alpha)
+value_after_optimization <- function(S, solver, start, tol, lambda, alpha, starting_matrix = NULL) {
+  fit <- fit_from_start(S, solver, start, tol, lambda, alpha, starting_matrix)
   Sinv <- if (solver == "pcglasso") fit else fit$Sinv
   pcglasso_goal_function(S, lambda, alpha, Sinv)
 }

@@ -187,20 +187,13 @@ prepare_data_for_plot_type_2 <- function(df_raw, group_keys, thr, M) {
 }
 
 compute_best_value_for_i <- function(i) {
-  info <- group_keys[i, ]
-  message("Optimize for p = ", info$p, ", lambda = ", info$lambda, ", alpha = ", info$alpha, ", K_structure = ", info$K_structure)
-  S <- instances[[info$K_structure]][[as.character(info$p)]]
-  if (is.null(S)) {
-    stop("Missing S for: ", info$K_structure, " p=", info$p)
-  }
-  best_value_calculated <- get_best_value(S, info$p, info$K_structure, info$lambda, info$alpha)
-
-  best_value_from_simulations <- df_raw %>%
-    filter(p == info$p, lambda == info$lambda, alpha == info$alpha, K_structure == info$K_structure) %>%
-    pull(f_end) %>%
-    min()
-
-  min(best_value_calculated, best_value_from_simulations)
+  info <- best_starts[i, ]
+  S <- instances[[info$K_structure]][[as.character(info$p)]][[info$m]]
+  refined_value <- value_after_optimization(
+    S, info$solver, info$starting_point, 1e-12, info$lambda, info$alpha,
+    starting_matrix = info$Theta[[1L]]
+  )
+  min(info$f_end, refined_value)
 }
 
 fmt_part_cor <- function(K_structure) {

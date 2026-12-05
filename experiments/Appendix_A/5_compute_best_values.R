@@ -78,8 +78,16 @@ check_tolerances(observed_tolerances, sort(tolerance_list), raw_path)
 expected_rows <- tidyr::expand_grid(grid, m = seq_len(M), tolerance = observed_tolerances)
 check_rows(expected_rows, df_raw[names(expected_rows)], raw_path)
 
-group_keys <- distinct(grid, p, lambda, alpha, K_structure) %>%
-  arrange(desc(p), K_structure, lambda, alpha)
+best_starts_path <- file.path(data_dir, sprintf("best_starts_M%d.rds", M))
+best_starts <- readRDS(best_starts_path)
+raw_minima <- df_raw %>%
+  group_by(p, lambda, alpha, K_structure, m) %>%
+  summarise(raw_min = min(f_end), .groups = "drop")
+instance_cols <- c("p", "lambda", "alpha", "K_structure", "m")
+check_rows(raw_minima[instance_cols], best_starts[instance_cols], best_starts_path)
+best_starts <- left_join(best_starts, raw_minima, by = instance_cols)
+stopifnot(isTRUE(all.equal(best_starts$f_end, best_starts$raw_min)))
+group_keys <- best_starts[instance_cols]
 n_cores <- min(nrow(group_keys), max(1L, parallel::detectCores(logical = FALSE) - 1L, na.rm = TRUE))
 
 start_time <- Sys.time()
@@ -90,7 +98,7 @@ best_values <- future_sapply(seq_len(nrow(group_keys)), compute_best_value_for_i
 stopifnot(all(is.finite(best_values)))
 
 group_keys <- group_keys %>%
-  mutate(best_value = as.numeric(best_values))
+  mutate(best_value = pmin(as.numeric(best_values), best_starts$raw_min))
 
 out_path <- file.path(data_dir, sprintf("group_keys_with_best_value_M%d.csv", M))
 write_csv(group_keys, out_path)
