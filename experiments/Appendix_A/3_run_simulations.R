@@ -38,6 +38,7 @@ param_grid_M <- param_grid_M %>%
 packages <- c("pcglassoFast", "PCGLASSO")
 metadata <- list(
   grid = param_grid, M = M, tolerances = tolerance_list, carter_multiplier = pcglasso_tolerance_multiplier,
+  max_cycles = max_cycles,
   seed = seed, n_cores = n_cores, omp_threads = Sys.getenv("OMP_NUM_THREADS"),
   package_paths = vapply(packages, find.package, character(1)),
   solver_calls = body(fit_from_start),

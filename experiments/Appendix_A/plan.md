@@ -34,9 +34,10 @@ All solvers, starts and regularization settings use the same `S` within each `(K
 - `lambda in {0.1, 0.2}`
 - `alpha in {0, 0.5}`
 
-### Tolerance grid
+### Tolerances and cycle limit
 - `tolerance_list = exp(seq(log(1e-2), log(1e-8), length.out = 12))`
 - `strict_tolerance <- 1e-10` in `0_parameters.R` sets the tolerance for the reference fits in script 5.
+- `max_cycles <- 20000` in `0_parameters.R` caps the number of outer D–R cycles per fit for all three solvers in script 3 and for the Dual reference fits in script 5. Script 3 records this limit in the run metadata.
 
 ### Configuration and data files
 
@@ -245,6 +246,7 @@ The experiment produces:
 ### Data files
 - `instances.RData`
 - `raw_M10.csv`
+- `metadata_M10.rds`
 - `best_starts_M10.rds`
 - `summary_M10.csv`
 - `time_to_target_M10.csv`
