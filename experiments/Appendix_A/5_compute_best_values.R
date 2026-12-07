@@ -1,4 +1,4 @@
-# 60 seconds on 7 cores of Apple MacBook Air M2
+# 80 seconds on 40 cores of AMD EPYC 7413
 
 # Results distributed with the article.
 data_dir <- "experiments/Appendix_A/res_data"

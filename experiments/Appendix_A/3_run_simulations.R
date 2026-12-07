@@ -1,4 +1,4 @@
-# 22 minutes on 110 cores of AMD Rome 7742
+# 1 hour 35 minutes on 40 cores of AMD EPYC 7413
 
 library(parallel)
 library(pbmcapply)
