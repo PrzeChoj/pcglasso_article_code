@@ -1,4 +1,4 @@
-# 80 seconds on 40 cores of AMD EPYC 7413
+# 80 seconds on 140 cores of Intel Xeon Platinum 8570
 
 # Results distributed with the article.
 data_dir <- "experiments/Appendix_A/res_data"

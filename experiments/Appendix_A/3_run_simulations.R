@@ -1,4 +1,4 @@
-# 1 hour 35 minutes on 40 cores of AMD EPYC 7413
+# 1 hour 15 minutes on 140 cores of Intel Xeon Platinum 8570
 
 library(parallel)
 library(pbmcapply)
