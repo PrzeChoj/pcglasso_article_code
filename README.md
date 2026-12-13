@@ -2,7 +2,7 @@
 
 This repository contains code to reproduce all experiments, figures, and tables from the paper **"Identifying Network Hubs with the Partial-Correlation Graphical LASSO"** by Bogdan, Chojecki, Hejný, Kołodziejek, and Wallin.
 
-**Paper**: https://arxiv.org/abs/2601.16945  
+**Paper**: https://arxiv.org/abs/2508.12258  
 **Method**: [pcglassoFast](https://github.com/PrzeChoj/pcglassoFast) R package
 
 ---
