@@ -33,12 +33,14 @@ param_grid_M$m <- rep(seq_len(M), times = nrow(param_grid))
 rownames(param_grid_M) <- NULL
 
 param_grid_M <- param_grid_M %>%
-  arrange(desc(p))
+  arrange(desc(p)) %>%
+  dplyr::select(K_structure, p, m, lambda, alpha, solver, starting_point)
 
 packages <- c("pcglassoFast", "PCGLASSO")
 metadata <- list(
-  grid = param_grid, M = M, tolerances = tolerance_list, carter_multiplier = pcglasso_tolerance_multiplier,
-  max_cycles = max_cycles,
+  grid = param_grid, M = M, tolerance_fast = tolerance_fast, threshold_carter = threshold_carter,
+  strict_tolerance = strict_tolerance, max_cycles = max_cycles,
+  instances_md5 = unname(tools::md5sum(instances_file)),
   seed = seed, n_cores = n_cores, omp_threads = Sys.getenv("OMP_NUM_THREADS"),
   package_paths = vapply(packages, find.package, character(1)),
   solver_calls = body(fit_from_start),
@@ -49,41 +51,37 @@ metadata <- list(
 start_time <- Sys.time()
 runs <- pbmclapply(
   seq_len(nrow(param_grid_M)),
-  function(i) run_one(param_grid_M[i, ], tolerance_list),
+  function(i) run_one(param_grid_M[i, ]),
   mc.cores = n_cores, mc.set.seed = TRUE
 )
 raw <- bind_rows(lapply(runs, "[[", "raw"))
+metadata$runs <- bind_rows(lapply(runs, "[[", "diagnostics"))
 end_time <- Sys.time()
 
 print(end_time - start_time)
 write_csv(raw, file.path(data_dir, sprintf("raw_M%d.csv", M)))
 saveRDS(metadata, file.path(data_dir, sprintf("metadata_M%d.rds", M)))
 
-raw_keys <- c(names(param_grid_M), "tolerance")
-stopifnot(nrow(raw) == nrow(param_grid_M) * length(tolerance_list),
-          !anyDuplicated(raw[raw_keys]))
-if (any(raw$status == "fail")) stop("A fit failed. See the error column in the raw CSV.")
-if (any(raw$status != "ok")) stop("Raw results saved. The current summary requires every threshold to be reached.")
-stopifnot(all(is.finite(raw$time)))
+stopifnot(!anyDuplicated(param_grid_M), identical(metadata$runs[names(param_grid_M)], param_grid_M))
 
-for (field in c("f_end", "n_iters")) {
-  bad_row <- match(FALSE, is.finite(raw[[field]]))
-  if (!is.na(bad_row)) {
-    values <- unlist(raw[bad_row, raw_keys, drop = FALSE], use.names = FALSE)
-    stop("Invalid ", field, " for ",
-         paste(raw_keys, values, sep = "=", collapse = ", "),
-         ". See raw_M", M, ".csv.", call. = FALSE)
-  }
+# Keep every returned precision matrix, including fits that reached the cycle limit.
+has_matrix <- metadata$runs$status != "fail"
+final_matrices <- metadata$runs[has_matrix, c(names(param_grid_M), "f_end")]
+final_matrices$Theta <- lapply(runs[has_matrix], "[[", "Theta")
+saveRDS(final_matrices, file.path(data_dir, sprintf("final_matrices_M%d.rds", M)))
+
+problems <- character()
+if (any(!has_matrix)) {
+  problems <- paste0("A fit failed. See runs$error in metadata_M", M, ".rds.")
 }
-
-candidates <- bind_rows(lapply(runs, function(run) {
-  best <- run$raw[which.min(run$raw$f_end), c(names(param_grid_M), "tolerance", "f_end")]
-  best$Theta <- list(run$Theta)
-  best
-}))
-best_starts <- candidates %>%
-  group_by(K_structure, p, m, lambda, alpha) %>%
-  slice_min(f_end, n = 1, with_ties = FALSE) %>%
-  ungroup()
-
-saveRDS(best_starts, file.path(data_dir, sprintf("best_starts_M%d.rds", M)))
+at_limit <- param_grid_M[metadata$runs$status == "max_cycles", , drop = FALSE]
+if (nrow(at_limit) > 0L) {
+  message("The following fits reached the cycle limit.")
+  print(at_limit, row.names = FALSE, max = prod(dim(at_limit)))
+  problems <- c(problems, paste0(
+    "The limit max_cycles = ", max_cycles, " was reached in ", nrow(at_limit), " of ",
+    nrow(param_grid_M), " fits. ",
+    "Increase max_cycles in 0_parameters.R and rerun the experiment."
+  ))
+}
+if (length(problems)) stop(paste(problems, collapse = "\n"), call. = FALSE)

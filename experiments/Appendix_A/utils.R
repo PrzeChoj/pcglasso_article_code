@@ -1,14 +1,15 @@
-if (!requireNamespace("PCGLASSO", quietly = TRUE) ||
-    !"start_elapsed" %in% names(formals(PCGLASSO::pcglasso))) {
-  stop("Appendix A requires the PCGLASSO fork with vector thresholds. Restart R and run:\n",
-       'remotes::install_github("PrzeChoj/PCGLASSO", ref = "5c93bf8806084d08055fed390fd3aa7ad7f188f3")',
+solver_installation_error <- function(problem) {
+  stop(problem, "\nRestart R and run these commands for Appendix A.\n",
+       'remotes::install_github("PrzeChoj/pcglassoFast", ref = "9f1d536fea63577936c0422423874e0631cf5411")\n',
+       'remotes::install_github("PrzeChoj/PCGLASSO", ref = "d990e7befd18cf06819e01a54a41cd0b93ba470d")',
        call. = FALSE)
 }
-if (!requireNamespace("pcglassoFast", quietly = TRUE) ||
+
+if (!requireNamespace("PCGLASSO", quietly = TRUE) ||
+    !"start_elapsed" %in% names(formals(PCGLASSO::pcglasso)) ||
+    !requireNamespace("pcglassoFast", quietly = TRUE) ||
     !"start_elapsed" %in% names(formals(pcglassoFast::pcglassoFast))) {
-  stop("Appendix A requires pcglassoFast with vector tolerances and start_elapsed. Restart R and run:\n",
-       'remotes::install_github("PrzeChoj/pcglassoFast", ref = "jcgs-experiments")',
-       call. = FALSE)
+  solver_installation_error("Both PCGLASSO and pcglassoFast must support start_elapsed and D/R history.")
 }
 
 library(PCGLASSO)
@@ -123,7 +124,7 @@ fit_from_start <- function(S, solver, start, tol, lambda, alpha, starting_matrix
     pcglasso = pcglasso(
       S, lambda, c_parameter,
       Theta_start = starting_matrix,
-      threshold = tol, max_iter = max_cycles, start_elapsed = start_elapsed
+      threshold = tol, max_iter = as.double(max_cycles), start_elapsed = start_elapsed
     ),
     pcglassoFast_Dual = pcglassoFast(
       S,
@@ -145,6 +146,25 @@ fit_from_start <- function(S, solver, start, tol, lambda, alpha, starting_matrix
     ),
     stop("Unknown solver: ", solver)
   )
+}
+
+fit_history <- function(fit, solver) {
+  # Both histories use the minimized objective. Fast's top-level objective does not.
+  history <- if (solver == "pcglasso") attr(fit, "history", exact = TRUE) else fit[["history"]]
+  if (!is.data.frame(history) || nrow(history) == 0L ||
+      !all(c("cycle", "step", "objective", "elapsed") %in% names(history))) {
+    solver_installation_error(paste(solver, "did not return D/R history."))
+  }
+
+  # Fast may retain a final D step when the R proposal is rejected.
+  n <- nrow(history)
+  if (!identical(history$step, c("start", rep(c("D", "R"), length.out = n - 1L))) ||
+      !all(history$cycle == seq_len(n) %/% 2L) ||
+      any(!is.finite(history$objective)) || any(!is.finite(history$elapsed)) ||
+      history$elapsed[1L] < 0 || is.unsorted(history$elapsed)) {
+    stop("Invalid optimization history for ", solver, call. = FALSE)
+  }
+  history
 }
 
 value_after_optimization <- function(S, solver, start, tol, lambda, alpha, starting_matrix = NULL) {
