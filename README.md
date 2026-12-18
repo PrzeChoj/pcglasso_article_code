@@ -25,8 +25,8 @@ install.packages(c(
 # Install pcglassoFast from the branch for the JCGS experiments
 remotes::install_github("PrzeChoj/pcglassoFast", ref = "jcgs-experiments")
 
-# Carter's PCGLASSO fork with vector thresholds for Appendix A
-remotes::install_github("PrzeChoj/PCGLASSO", ref = "5c93bf8806084d08055fed390fd3aa7ad7f188f3")
+# Carter's PCGLASSO fork with a scalar threshold and D/R step history
+remotes::install_github("PrzeChoj/PCGLASSO", ref = "d990e7befd18cf06819e01a54a41cd0b93ba470d")
 
 # SPACE: archived version (v0.1-1.1 is required for reproducibility)
 install.packages(
@@ -134,17 +134,25 @@ source("experiments/Section_4_3/run_simulation.R")
 
 ### Appendix A: Timing Benchmarks
 
-Computational time scaling with problem dimension $p$.
+Appendix A compares the time needed to reach a given objective gap as the problem dimension $p$ grows.
 
-See `experiments/Appendix_A/` for a suite of calibrated benchmarking scripts.
+`experiments/Appendix_A/0_parameters.R` sets one stopping tolerance per solver
+(`tolerance_fast = 1e-8` for both Fast solvers and `threshold_carter = 1e-5` for Carter).
+The reference Dual fit uses `strict_tolerance = 1e-10`. Both packages record the
+objective and cumulative elapsed time at initialization and after each D and R step.
+Use `fit$history` for pcglassoFast and `attr(Theta, "history")` for PCGLASSO.
 
-**Scripts** (run in order):
+**Migration in progress.** `2_functions_simulations.R`, `3_run_simulations.R` and
+`5_compute_best_values.R` still expect the previous tolerance grid. The full
+benchmark cannot yet run with the new settings.
+
+**Scripts**
 1. `0_parameters.R` — Set up benchmark parameters
 2. `1_instances_construction.R` — Generate test instances
 3. `2_functions_simulations.R` — Define benchmark functions
 4. `3_run_simulations.R` — Execute timing experiments
 5. `4_functions_plot.R` — Set up plotting utilities
-6. `5_compute_best_values.R` — Compute reference times
+6. `5_compute_best_values.R` — Compute reference objective values
 7. `6_plot.R` — Generate individual plots
 8. `7_combine_plots.R` — Combine into final figures
 
