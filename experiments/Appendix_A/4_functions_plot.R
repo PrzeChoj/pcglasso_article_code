@@ -135,16 +135,6 @@ prepare_data_for_plot_type_2 <- function(df_raw, group_keys, thr, M) {
   list(instance_times = instance_times, df_median_time = df_median_time)
 }
 
-compute_best_value_for_i <- function(i) {
-  info <- best_starts[i, ]
-  S <- instances[[info$K_structure]][[as.character(info$p)]][[info$m]]
-  refined_value <- value_after_optimization(
-    S, "pcglassoFast_Dual", info$starting_point, strict_tolerance, info$lambda, info$alpha,
-    starting_matrix = info$Theta[[1L]]
-  )
-  min(info$f_end, refined_value)
-}
-
 fmt_part_cor <- function(K_structure) {
   switch(as.character(K_structure),
     "hub_1" = "part_cor = 1 / sqrt(p)",
