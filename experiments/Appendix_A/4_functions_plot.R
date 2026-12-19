@@ -248,7 +248,11 @@ make_time_to_gap_plot <- function(df_sub, subtitle) {
     matrix_legend(point_size)
 }
 
-make_median_time_vs_p_plot <- function(df_sub, K_val) {
+median_time_title <- function() {
+  bquote(bold("Median time to reach an objective gap below" ~ 10^.(log10(target_gap))))
+}
+
+make_median_time_vs_p_plot <- function(df_sub, K_val, combined = FALSE) {
   point_size <- 2.6
   df_sub <- add_lam_alp_label(df_sub)
   partial <- filter(df_sub, is.finite(median_time), n_success < n_instances)
@@ -257,32 +261,52 @@ make_median_time_vs_p_plot <- function(df_sub, K_val) {
     mutate(label = sprintf("%s / %s\n%d/%d  (∞)", solver_labels[as.character(solver)],
                            starting_point, n_success, n_instances))
 
+  if (combined) {
+    # Put counts above interior points and spread neighbouring labels at the right edge.
+    partial <- partial |>
+      arrange(median_time) |>
+      mutate(label_y = if (n() == 1) 0.5 else seq(0.85, 0.15, length.out = n()),
+             .by = c(lam_alp, p)) |>
+      mutate(label_x = ifelse(p == max(p_vec), -0.22, 0.5),
+             label_y = ifelse(p == max(p_vec), label_y, -0.5))
+    x_padding <- c(0.46, 0.93)
+    y_padding <- c(0.085, 0.25)
+  } else {
+    partial <- mutate(partial, label_x = 0, label_y = 0.5)
+    x_padding <- c(0.3, 0.65)
+    y_padding <- c(0.04, 0.18)
+  }
+
   # Keep a gap in the line at each dimension with an infinite median.
   df_sub$median_time[is.infinite(df_sub$median_time)] <- NA_real_
 
-  ggplot(df_sub, aes(p, median_time, color = solver, linetype = starting_point,
-                    group = interaction(solver, starting_point))) +
+  plot <- ggplot(df_sub, aes(p, median_time, color = solver, linetype = starting_point,
+                             group = interaction(solver, starting_point))) +
     geom_line(linewidth = 0.9, na.rm = TRUE) +
     comparison_points(df_sub, size = point_size) +
     geom_label(
-      data = partial, aes(label = paste0(n_success, "/", n_instances)),
-      nudge_x = 0.1, hjust = 0, linewidth = 0, label.padding = grid::unit(0.08, "lines"),
+      data = partial, aes(label = paste0(n_success, "/", n_instances),
+                          hjust = label_x, vjust = label_y),
+      nudge_x = if (combined) 0 else 0.1, linewidth = 0, label.padding = grid::unit(0.08, "lines"),
       size = 3.5, show.legend = FALSE
     ) +
     geom_text(
-      data = missed, aes(y = Inf, label = label), nudge_x = 0.33,
+      data = missed, aes(y = Inf, label = label), nudge_x = if (combined) 0 else 0.33,
       vjust = 1.18, lineheight = 0.9, size = 3.5, show.legend = FALSE
     ) +
     facet_wrap(~lam_alp, ncol = 2, scales = "free_y") +
-    scale_x_discrete(expand = expansion(add = c(0.3, 0.65))) +
+    scale_x_discrete(expand = expansion(add = x_padding)) +
     scale_y_continuous(limits = c(0, NA), labels = time_labels,
-                       expand = expansion(mult = c(0.04, 0.18))) +
-    labs(
-      title = bquote(bold("Median time to reach an objective gap below" ~ 10^.(log10(target_gap)))),
-      subtitle = K_val_to_title(K_val), x = "Dimension p", y = "Median time [s]"
-    ) +
+                       expand = expansion(mult = y_padding)) +
+    labs(x = "Dimension p", y = "Median time [s]") +
     comparison_scales() +
-    plot_theme() +
+    plot_theme()
+
+  # The combined figure has a single title and legend for all four graphs.
+  if (combined) return(plot + labs(title = K_val_to_title(K_val)))
+
+  plot +
+    labs(title = median_time_title(), subtitle = K_val_to_title(K_val)) +
     matrix_legend(point_size)
 }
 

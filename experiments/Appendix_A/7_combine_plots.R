@@ -1,150 +1,68 @@
-# 2 seconds
-
-start_time <- Sys.time()
-
+# Appendix A: combined timing figures for the article.
 library(ggplot2)
-library(patchwork)
+library(scales)
 library(dplyr)
-library(readr)
+library(patchwork)
 
 source("./experiments/Appendix_A/4_functions_plot.R")
 
 data_dir <- "./experiments/Appendix_A/res_data"
-plot_dir <- "./experiments/Appendix_A/plots"
 out_dir <- "./outputs"
+
+# Use the same first hitting times and medians as in 6_plot.R.
+hitting_times <- compute_hitting_times(load_experiment_data(data_dir))
+df_all <- summarize_hitting_times(hitting_times)
+medians <- prepare_data_for_plot_type_2(hitting_times, df_all)$df_median_time
+
+# Type 1: time to reach each objective gap for one choice of p, lambda and alpha.
+p_fig <- 250
+lambda_fig <- 0.1
+alpha_fig <- 0
+subtitle <- sprintf("p = %d    |    λ = %g    |    α = %g", p_fig, lambda_fig, alpha_fig)
+
+graph_titles <- vapply(graph_structure_vec, K_val_to_title, character(1))
+curves <- df_all |>
+  filter(p == p_fig, lambda == lambda_fig, alpha == alpha_fig, is.finite(median_time)) |>
+  mutate(graph = factor(K_structure, levels = graph_structure_vec, labels = graph_titles))
+if (nrow(curves) == 0) stop("No finite median times for ", subtitle)
+
+figure <- make_time_to_gap_plot(curves, subtitle)
+# Facet only the main plot. The second element is the shared matrix legend.
+figure[[1]] <- figure[[1]] +
+  facet_wrap(~graph, ncol = 2, scales = "free_x") +
+  theme(
+    strip.text = element_text(size = 11.5, colour = "#222934", margin = margin(6, 0, 6, 0)),
+    panel.spacing = grid::unit(12, "pt"),
+    plot.margin = margin(10, 5, 3, 3)
+  )
+
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+stem <- sprintf("Appendix_A_p%d_lambda%g_alpha%g", p_fig, lambda_fig, alpha_fig)
+filename <- file.path(out_dir, paste0(chartr(".", "_", stem), ".png"))
+ggsave(filename, figure, device = ragg::agg_png, width = 10, height = 8, dpi = 300)
+message("Saved: ", filename)
 
-# ------------------------------------------------------------------
-# Read data
-# ------------------------------------------------------------------
-
-raw_path <- file.path(data_dir, sprintf("raw_M%d.csv.gz", M))
-df_raw <- read_csv(raw_path, show_col_types = FALSE)
-
-if (any(df_raw$status != "ok")) stop("Simulation FAILED: non-ok status present")
-if (anyNA(df_raw$time) || anyNA(df_raw$f_end)) stop("Simulation FAILED: NA in time or f_end")
-df_raw <- dplyr::select(df_raw, -c("status", "error")) %>%
-  filter(p >= 50)
-
-group_keys_path <- file.path(data_dir, sprintf("group_keys_with_best_value_M%d.csv", M))
-group_keys <- read_csv(group_keys_path, show_col_types = FALSE)
-stopifnot(all(c("p", "lambda", "alpha", "K_structure", "m", "best_value") %in% names(group_keys)))
-
-df_all <- summarize_type_1(df_raw, group_keys)
-panel_keys <- distinct(df_all, p, lambda, alpha, K_structure)
-
-# ------------------------------------------------------------------
-# Helpers
-# ------------------------------------------------------------------
-
-selected_graphs <- c("hub_1", "hub_09", "AR2", "random")
-
-graph_label <- function(K_structure) {
-  switch(
-    K_structure,
-    "hub_1"  = "Hub, part_cor = 1 / sqrt(p)",
-    "hub_09" = "Hub, part_cor = 0.9 / sqrt(p)",
-    "AR2"    = "AR2",
-    "random" = "Random",
-    K_structure
-  )
-}
-
-thr_f_diff_to_best <- 1e-5
-make_type_1_single_plot <- function(info) {
-  x <- prepare_data_for_plot_type_1(info)
-
-  ggplot(x$df, aes(x = time_median, y = value_shifted, color = solver, shape = starting_point)) +
-    geom_point(size = 4) +
-    scale_shape_manual(values = c(C = 20, I = 8)) +
-    scale_y_log10(
-      breaks = sort(unique(c(scales::log_breaks()(range(x$df$value_shifted, na.rm = TRUE)),
-                             thr_f_diff_to_best))),
-      labels = scales::label_scientific()
-    ) +
-    geom_hline(yintercept = thr_f_diff_to_best, linetype = "dashed") +
-    expand_limits(x = 0) +
-    labs(
-      title = graph_label(x$df$K_structure[1]),
-      x = "Median Time [s]",
-      y = "Median objective difference to best (log-scale)",
-      color = "Algorithm",
-      shape = "Init"
-    ) +
-    theme_bw(base_size = 14) +
+# Type 2: four graphs, each with a panel for every (lambda, alpha) pair.
+panels <- lapply(graph_structure_vec, function(graph) {
+  graph_data <- filter(medians, K_structure == graph)
+  make_median_time_vs_p_plot(graph_data, graph, combined = TRUE) +
     theme(
-      plot.title = element_text(size = 14, face = "bold"),
-      legend.position = "bottom"
+      plot.title = element_text(size = 12.5, face = "bold", hjust = 0.5, colour = "#222934"),
+      plot.margin = margin(7, 6, 5, 5),
+      panel.spacing = grid::unit(7, "pt")
     )
-}
-
-make_type_2_single_plot <- function(df_sub, K_val) {
-  make_median_time_vs_p_plot(df_sub, K_val) +
-    labs(
-      title = graph_label(K_val),
-      subtitle = NULL,
-      color = "Algorithm",
-      linetype = "Init"
-    ) +
-    theme(
-      plot.title = element_text(size = 14, face = "bold"),
-      legend.position = "bottom"
-    )
-}
-
-save_combined_plot <- function(plots, filename) {
-  previous_theme <- theme_update(legend.position = "bottom")
-  on.exit(theme_set(previous_theme))
-
-  ggsave(
-    filename = filename,
-    plot = wrap_plots(plots, ncol = 2, guides = "collect"),
-    device = ragg::agg_png,
-    width = 12,
-    height = 8,
-    units = "in",
-    dpi = 150
-  )
-  message("Saved: ", filename)
-}
-
-# ------------------------------------------------------------------
-# Combined figure 2: selected type_1 plots
-# ------------------------------------------------------------------
-
-group_keys_sub <- panel_keys %>%
-  filter(
-    p == 200,
-    lambda == 0.1,
-    alpha == 0,
-    K_structure %in% selected_graphs
-  ) %>%
-  mutate(K_structure = factor(K_structure, levels = selected_graphs)) %>%
-  arrange(K_structure)
-
-stopifnot(nrow(group_keys_sub) == 4)
-
-plots_type_1 <- lapply(seq_len(nrow(group_keys_sub)), function(i) {
-  make_type_1_single_plot(group_keys_sub[i, ])
 })
 
-save_combined_plot(plots_type_1, file.path(out_dir, "Appendix_A_p200_lambda0_1_alpha0.png"))
+combined <- wrap_plots(panels, ncol = 2, axis_titles = "collect") +
+  plot_annotation(
+    title = median_time_title(),
+    theme = theme(
+      plot.title = element_text(size = 17, margin = margin(15, 0, 16, 5)),
+      plot.margin = margin(0, 0, 0, 0)
+    )
+  )
+figure_2 <- wrap_elements(full = combined) + matrix_legend(2.6)
 
-# ------------------------------------------------------------------
-# Combined figure 1: median_time_vs_p
-# ------------------------------------------------------------------
-
-df_type_2_list <- prepare_data_for_plot_type_2(df_raw, group_keys, thr_f_diff_to_best, M)
-
-df_median_time <- df_type_2_list$df_median_time
-
-plots_type_2 <- lapply(selected_graphs, function(K_val) {
-  df_sub <- df_median_time %>% filter(K_structure == K_val)
-  make_type_2_single_plot(df_sub, K_val)
-})
-
-save_combined_plot(plots_type_2, file.path(out_dir, "Appendix_A_median_time_vs_p.png"))
-
-end_time <- Sys.time()
-message("Done.")
-print(end_time - start_time)
+median_file <- file.path(out_dir, "Appendix_A_median_time_vs_p.png")
+ggsave(median_file, figure_2, device = ragg::agg_png, width = 11.5, height = 12.3, dpi = 300)
+message("Saved: ", median_file)
