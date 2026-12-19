@@ -1,4 +1,4 @@
-# 1 hour 15 minutes on 140 cores of Intel Xeon Platinum 8570
+# 1 hour on 41 cores of AMD EPYC 7413
 
 library(parallel)
 library(pbmcapply)
@@ -59,7 +59,7 @@ metadata$runs <- bind_rows(lapply(runs, "[[", "diagnostics"))
 end_time <- Sys.time()
 
 print(end_time - start_time)
-write_csv(raw, file.path(data_dir, sprintf("raw_M%d.csv", M)))
+write_csv(raw, file.path(data_dir, sprintf("raw_M%d.csv.gz", M)))
 saveRDS(metadata, file.path(data_dir, sprintf("metadata_M%d.rds", M)))
 
 stopifnot(!anyDuplicated(param_grid_M), identical(metadata$runs[names(param_grid_M)], param_grid_M))

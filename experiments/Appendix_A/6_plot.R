@@ -16,7 +16,7 @@ dir.create(plot_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(file.path(plot_dir, "type_1"), showWarnings = FALSE, recursive = TRUE)
 dir.create(file.path(plot_dir, "type_2"), showWarnings = FALSE, recursive = TRUE)
 
-raw_path <- file.path(data_dir, sprintf("raw_M%d.csv", M))
+raw_path <- file.path(data_dir, sprintf("raw_M%d.csv.gz", M))
 df_raw <- read_csv(raw_path, show_col_types = FALSE)
 # --- Validate df_raw ---
 if (any(df_raw$status != "ok")) stop("Simulation FAILED: non-ok status present")

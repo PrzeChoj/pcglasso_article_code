@@ -18,7 +18,7 @@ dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 # Read data
 # ------------------------------------------------------------------
 
-raw_path <- file.path(data_dir, sprintf("raw_M%d.csv", M))
+raw_path <- file.path(data_dir, sprintf("raw_M%d.csv.gz", M))
 df_raw <- read_csv(raw_path, show_col_types = FALSE)
 
 if (any(df_raw$status != "ok")) stop("Simulation FAILED: non-ok status present")

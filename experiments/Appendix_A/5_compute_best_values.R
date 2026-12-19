@@ -1,4 +1,4 @@
-# 80 seconds on 140 cores of Intel Xeon Platinum 8570
+# 80 seconds on 41 cores of AMD EPYC 7413
 
 # Results distributed with the article.
 data_dir <- "experiments/Appendix_A/res_data"
@@ -20,7 +20,7 @@ expected_runs <- tidyr::expand_grid(grid, m = seq_len(M))
 run_cols <- names(expected_runs)
 instance_cols <- setdiff(run_cols, c("solver", "starting_point"))
 
-raw_path <- file.path(data_dir, sprintf("raw_M%d.csv", M))
+raw_path <- file.path(data_dir, sprintf("raw_M%d.csv.gz", M))
 meta_file <- file.path(data_dir, sprintf("metadata_M%d.rds", M))
 matrices_path <- file.path(data_dir, sprintf("final_matrices_M%d.rds", M))
 if (!file.exists(raw_path)) stop("Expected ", raw_path, " for M = ", M, " from 0_parameters.R.", call. = FALSE)
