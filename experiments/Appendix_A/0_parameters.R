@@ -9,3 +9,7 @@ max_cycles <- 20000
 graph_structure_vec <- c("hub_1", "hub_09", "AR2", "random")
 solver_vec <- c("pcglassoFast_Primal", "pcglassoFast_Dual", "pcglasso")
 starting_point_vec <- c("C", "I")
+
+# Analysis parameters
+target_gap <- 1e-4
+target_grid <- 10^seq(3, -8, by = -0.05)
