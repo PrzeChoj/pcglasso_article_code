@@ -1,9 +1,10 @@
-source("./experiments/Appendix_A/utils.R")
 source("./experiments/Appendix_A/0_parameters.R")
 
-# Keep solver colours and starting points consistent across the three plots.
+# Shared plot settings
 solver_colors <- c(pcglassoFast_Primal = "#355DB9", pcglassoFast_Dual = "#008074", pcglasso = "#BD4D18")
 solver_labels <- c(pcglassoFast_Primal = "Primal", pcglassoFast_Dual = "Dual", pcglasso = "Carter")
+start_shapes <- c(C = 16, I = 21)
+target_color <- "#855400"
 
 plot_theme <- function() {
   theme_bw(base_size = 13) +
@@ -25,7 +26,7 @@ comparison_scales <- function() {
   list(
     scale_color_manual("Algorithm", values = solver_colors, breaks = names(solver_colors), labels = solver_labels),
     scale_linetype_manual("Start", values = c(C = "solid", I = "dashed")),
-    scale_shape_manual("Start", values = c(C = 16, I = 21))
+    scale_shape_manual("Start", values = start_shapes)
   )
 }
 
@@ -232,7 +233,7 @@ make_time_to_gap_plot <- function(df_sub, subtitle) {
   df_sub <- arrange(df_sub, desc(epsilon))
 
   ggplot(df_sub, aes(median_time, epsilon, color = solver, linetype = starting_point)) +
-    geom_hline(yintercept = target_gap, linetype = "dashed", color = "#855400") +
+    geom_hline(yintercept = target_gap, linetype = "dashed", color = target_color) +
     geom_path(linewidth = 0.9) +
     comparison_points(filter(df_sub, epsilon == target_gap), size = point_size) +
     scale_x_log10(breaks = breaks_log(n = 7), labels = time_labels,

@@ -8,7 +8,8 @@ library(dplyr)
 library(readr)
 library(pbmcapply)
 
-source("./experiments/Appendix_A/4_functions_plot.R")
+source("./experiments/Appendix_A/utils.R")
+source("./experiments/Appendix_A/0_parameters.R")
 load(file.path(data_dir, "instances.RData"))
 
 grid <- expand.grid(
