@@ -97,7 +97,7 @@ make_kkt_plot <- function(diagnostics, target = target_gap) {
   headers <- sprintf("%s    ·    %d/%d below target", counts$algorithm, counts$below, counts$total)
   names(headers) <- as.character(counts$algorithm)
 
-  labels <- c(below = "Below target", C = "At or above target, start C", I = "At or above target, start I")
+  labels <- c(below = "Below target", I = "At or above target, start I", C = "At or above target, start C")
   for (key in names(labels)) {
     labels[key] <- sprintf("%s (%d)", labels[key], sum(timed$group == key))
   }
@@ -120,7 +120,7 @@ make_kkt_plot <- function(diagnostics, target = target_gap) {
     facet_wrap(~algorithm, nrow = 1, labeller = as_labeller(headers)) +
     labs(
       title = "KKT residual and final objective gap",
-      subtitle = bquote("Target gap" ~ 10^.(log10(target))),
+      subtitle = bquote("Target objective gap" == 10^.(log10(target))),
       x = "KKT residual", y = expression("Final objective gap" ~~ (f[end] - f[best]))
     ) +
     theme_bw(base_size = 13) +
@@ -141,4 +141,4 @@ make_kkt_plot <- function(diagnostics, target = target_gap) {
 write_csv(diagnostics, file.path(data_dir, sprintf("kkt_diagnostics_M%d.csv", M)))
 dir.create(plot_dir, showWarnings = FALSE, recursive = TRUE)
 ggsave(file.path(plot_dir, "kkt_diagnostics.png"), make_kkt_plot(diagnostics),
-       device = ragg::agg_png, width = 13, height = 5.7, dpi = 150)
+       device = ragg::agg_png, width = 13, height = 5.7, dpi = 300)

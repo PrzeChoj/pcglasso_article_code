@@ -241,7 +241,7 @@ make_time_to_gap_plot <- function(df_sub, subtitle) {
     scale_y_log10(limits = range(target_grid), breaks = breaks_log(n = 12), labels = label_log()) +
     labs(
       title = "Time to reach each objective gap", subtitle = subtitle,
-      x = "Median time [s]", y = "Target objective gap (ε)"
+      x = "Median time [s]", y = "Target objective gap"
     ) +
     comparison_scales() +
     plot_theme() +
