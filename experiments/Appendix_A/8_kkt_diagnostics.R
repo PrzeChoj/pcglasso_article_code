@@ -1,9 +1,9 @@
-# Appendix A: stationarity of the final matrices from scripts 3 and 5.
+# Appendix A: stationarity of the final matrices from scripts 3 and 4.
 library(dplyr)
 library(readr)
 library(ggplot2)
 
-source("./experiments/Appendix_A/4_functions_plot.R")
+source("./experiments/Appendix_A/5_functions_plot.R")
 data_dir <- "experiments/Appendix_A/res_data"
 plot_dir <- "experiments/Appendix_A/plots"
 

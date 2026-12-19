@@ -99,8 +99,6 @@ best_starts <- runs_checked %>%
   dplyr::select(all_of(instance_cols), source_solver = solver, source_start = starting_point,
                 source_f_end = f_end, raw_min, Theta)
 
-load(file.path(data_dir, "instances.RData"))
-
 compute_best_value_for_i <- function(i) {
   info <- best_starts[i, ]
   tryCatch({

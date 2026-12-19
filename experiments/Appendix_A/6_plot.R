@@ -7,7 +7,7 @@ library(scales)
 library(dplyr)
 library(readr)
 
-source("./experiments/Appendix_A/4_functions_plot.R")
+source("./experiments/Appendix_A/5_functions_plot.R")
 
 data_dir <- "./experiments/Appendix_A/res_data"
 plot_dir <- "./experiments/Appendix_A/plots"

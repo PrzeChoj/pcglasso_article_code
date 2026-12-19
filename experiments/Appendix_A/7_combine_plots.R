@@ -4,7 +4,7 @@ library(scales)
 library(dplyr)
 library(patchwork)
 
-source("./experiments/Appendix_A/4_functions_plot.R")
+source("./experiments/Appendix_A/5_functions_plot.R")
 
 data_dir <- "./experiments/Appendix_A/res_data"
 out_dir <- "./outputs"
