@@ -1,6 +1,10 @@
 library(pcglassoFast)
 library(glasso)
-library(space) # remotes::install_version("space", version = "0.1-1.1")
+# install.packages(
+#   "https://cran.r-project.org/src/contrib/Archive/space/space_0.1-1.1.tar.gz",
+#   repos = NULL, type = "source"
+# )
+library(space)
 
 estimator_space <- function(S_full, n, lambdas, data, gamma = 0, min_scale= log(0.7), max_scale =log(4)) {
   t_full <- system.time({
