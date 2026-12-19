@@ -1,6 +1,6 @@
 solver_installation_error <- function(problem) {
   stop(problem, "\nRestart R and run these commands for Appendix A.\n",
-       'remotes::install_github("PrzeChoj/pcglassoFast", ref = "9f1d536fea63577936c0422423874e0631cf5411")\n',
+       'remotes::install_github("PrzeChoj/pcglassoFast", ref = "jcgs-experiments")\n',
        'remotes::install_github("PrzeChoj/PCGLASSO", ref = "d990e7befd18cf06819e01a54a41cd0b93ba470d")',
        call. = FALSE)
 }
