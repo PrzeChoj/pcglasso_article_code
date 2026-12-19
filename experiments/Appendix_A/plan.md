@@ -1,257 +1,162 @@
-# Experiment: comparison (pcglasso vs pcglassoFast_Dual vs pcglassoFast_Primal)
-
----
-
-## Fixed settings
-
-### Graph structures
-- `K_structure in {hub_1, hub_09, AR2, random}`
-
-Interpretation:
-- `hub_1`: hub graph with hub–leaf partial correlation `1 / sqrt(p)`
-- `hub_09`: hub graph with hub–leaf partial correlation `0.9 / sqrt(p)`
-- `AR2`: AR2 graph
-- `random`: random graph
-
-### Dimensions
-- `p in {50, 100, 150, 200}`
-
-### Data generation
-For each instance `(K_structure, p, m)`:
-- sample size: `n = 2p`
-- use the fixed `K_star` for `hub_1`, `hub_09` and `AR2`; for `random`, draw a new graph and its edge weights in each replication
-- construct `S = S_from_K_star(K_star, n)`
-
-These matrices `S` are generated once, with global seed:
-- `set.seed(1234)`
-
-and saved in:
-- `./experiments/Appendix_A/res_data/instances.RData`
-
-All solvers, starts and regularization settings use the same `S` within each `(K_structure, p, m)`.
-
-### Regularization
-- `lambda in {0.1, 0.2}`
-- `alpha in {0, 0.5}`
-
-### Tolerances and cycle limit
-- `tolerance_list = exp(seq(log(1e-2), log(1e-8), length.out = 12))`
-- `strict_tolerance <- 1e-10` in `0_parameters.R` sets the tolerance for the reference fits in script 5.
-- `max_cycles <- 20000` in `0_parameters.R` caps the number of outer D–R cycles per fit for all three solvers in script 3 and for the Dual reference fits in script 5. Script 3 records this limit in the run metadata.
-
-### Configuration and data files
-
-Set the number of independent instances per graph structure and dimension (`M`) and the parameter grid in
-`0_parameters.R`. Both the simulation and the analysis read these settings from that file.
-
-Write and read all Appendix A `.RData`, `.rds` and `.csv` files directly in
-`experiments/Appendix_A/res_data/`. The filenames shown below are examples for `M = 10`.
-If the saved results disagree with the configured settings, stop and report the discrepancy.
-For example, identify the configuration and the missing repetition indices.
-
-### Algorithms compared
-The experiment compares:
-- `pcglasso`
-- `pcglassoFast_Dual`
-- `pcglassoFast_Primal`
-
-Each algorithm is run with two starting points:
-- `starting_point in {C, I}`
-
-Hence there are 6 method variants in total:
-1. `pcglasso / C`
-2. `pcglasso / I`
-3. `pcglassoFast_Dual / C`
-4. `pcglassoFast_Dual / I`
-5. `pcglassoFast_Primal / C`
-6. `pcglassoFast_Primal / I`
-
-### Tolerance mapping
-For:
-- `pcglassoFast_Dual`
-- `pcglassoFast_Primal`
-
-the tolerance is used directly.
-
-For:
-- `pcglasso`
-
-the tolerance passed to the solver is:
-- `tol_pcglasso = tolerance * pcglasso_tolerance_multiplier`
-
-with
-- `pcglasso_tolerance_multiplier = 1000`
-
-### Objective and elapsed time
-
-Each JCGS fit uses the strictest requested tolerance from the start. For each threshold
-reached, the solver records the first full outer iteration that satisfies it (`n_iters`)
-and the elapsed time in seconds (`time`), including preparation of the starting point.
-Thresholds reached in the same iteration have the same time. After timing, the script
-computes `f_end` with `pcglasso_goal_function()` on the precision matrix from that iteration
-(`Theta` for Carter, `Sinv` for Fast).
-
-In the archived scalar experiment, each tolerance was timed in a separate fit.
-
----
-
-## Step 1 - Generate instances
-
-Generate and save one input matrix `S` for each `(K_structure, p, m)`.
-
-For each:
-- `K_structure in {hub_1, hub_09, AR2, random}`
-- `p in {50, 100, 150, 200}`
-- `m in {1, ..., M}`
-
-do:
-1. set `n = 2p`
-2. construct `K_star = build_K_star(p, K_structure)`
-3. draw an independent sample and compute `S = S_from_K_star(K_star, n)`
-
-Save all such objects in:
-- `./experiments/Appendix_A/res_data/instances.RData`
-
----
-
-## Step 2 - Run simulations on the full grid
-
-Construct the full parameter grid:
-- `p x lambda x alpha x K_structure x solver x starting_point`
-
-Repeat each row `M` times, with instance index `m in {1, ..., M}`.
-
-For every row of this replicated grid:
-1. load `S = instances[[K_structure]][[as.character(p)]][[m]]`
-2. pass the full decreasing `tolerance_list` to the solver in one call, applying the Carter multiplier as described above
-3. save one row per original tolerance with `status`, `time`, `f_end`, `n_iters`, and `error`
-
-Save all raw runs into one file:
-- `./experiments/Appendix_A/res_data/raw_M10.csv`
-
----
-
-## Step 3 - Check results
-
-Check that the raw file contains one row per instance, method variant and tolerance
-for each configuration. Check the fit status and that `time`, `f_end` and `n_iters`
-are finite. The solvers are deterministic on a fixed input. With independent
-samples, `f_end` and `n_iters` can vary across `m`. Keep the instance index until
-each objective value has been compared with its own reference.
-
-For each `(p, K_structure, m, lambda, alpha)`, select the lowest `f_end` across
-all six solver–start pairs and all recorded tolerances. Script 3 saves the
-corresponding precision matrix (`Theta`), solver, start, tolerance and `f_end`
-with those keys in `res_data/best_starts_M10.rds`.
-
----
-
-## Step 4 - Compute benchmark best values
-
-For each:
-- `(p, K_structure, m, lambda, alpha)`
-
-compute a reference `best_value`.
-
-The benchmark is obtained as:
-- take the smallest observed `f_end` across solvers, starts and tolerances for this instance and penalty pair as `best_value_from_simulations`
-- read the matching row from `best_starts_M10.rds` and check its `f_end` against `best_value_from_simulations`
-- for every instance and penalty pair, warm-start `pcglassoFast_Dual` from the saved `Theta`, using `R0 = cov2cor(Theta)`, `D0 = sqrt(diag(Theta))` and `tolerance = strict_tolerance`. Record its objective as `best_value_calculated`
-
-and finally:
-- `best_value = min(best_value_calculated, best_value_from_simulations)`
-
-Save the resulting table in:
-- `./experiments/Appendix_A/res_data/group_keys_with_best_value_M10.csv`
-
----
-
-## Step 5 - Plot type 1: time vs objective gap
-
-Using `raw_M10.csv` and `group_keys_with_best_value_M10.csv`, for each:
-- `(p, K_structure, lambda, alpha)`
-
-construct a scatter plot over all solvers, starting points, and tolerances.
-For each raw row, compute `gap = f_end - best_value` using the reference for
-the same `(p, K_structure, m, lambda, alpha)`. For each solver, start and tolerance
-within the panel, summarize across the `M` instances:
-
-- `time = median(time)`
-- `value_shifted = pmax(median(gap), 1e-10)` for the log-scale display
-
-Save the median time and median gap for each point in `summary_M10.csv`.
-
-Plot:
-- `x = time`
-- `y = value_shifted` on log-scale
-- color by algorithm
-- shape by starting point
-
-Save one PNG per configuration:
-- `./experiments/Appendix_A/plots/type_1/plot_{K_structure}_p{p}_lambda{lambda}_alpha{alpha}.png`
-
-This results in 64 plots.
-
----
-
-## Step 6 - Plot type 2: tolerance needed to reach near-best objective
-
-Define threshold:
-- `thr_f_diff_to_best = 1e-5`
-
-Using raw results and the instance-specific reference, for each:
-- `(p, K_structure, m, lambda, alpha, solver, starting_point)`
-
-find the largest tolerance from `tolerance_list`, such that:
-- `f_end - best_value < 1e-5`
-
-Call this:
-- `tol_found`
-
-Then keep only rows with:
-- `tolerance == tol_found`
-
-Compute the median runtime over instances that reached the target. Report the
-number that reached it out of all `M` instances. If none reached it, report
-`0/M` and leave the median time missing.
-
-Script 6 saves the median time, number of successes and total number of instances
-in `time_to_target_M10.csv`, with one row per:
-- `(p, K_structure, lambda, alpha, solver, starting_point)`
-
-### Type 2a - Median time vs p
-For each graph structure:
-- create faceted line plots of `median_time` vs `p`
-- facets correspond to `(lambda, alpha)`
-- separate curves for algorithm and starting point
-
-Save:
-- `./experiments/Appendix_A/plots/type_2/median_time_vs_p_{K_structure}.png`
-
-### Type 2b - Violin plots
-For each graph structure:
-- create violin plots of runtime distributions versus `p` for successful instances; omit the density for groups with fewer than two times
-- facets correspond to `(lambda, alpha)`
-- separate violins for algorithm / starting point combinations
-
-Save:
-- `./experiments/Appendix_A/plots/type_2/violin_time_vs_p_{K_structure}.png`
-
----
-
-## Final outputs
-
-The experiment produces:
-
-### Data files
-- `instances.RData`
-- `raw_M10.csv`
-- `metadata_M10.rds`
-- `best_starts_M10.rds`
-- `summary_M10.csv`
-- `time_to_target_M10.csv`
-- `group_keys_with_best_value_M10.csv`
-
-### Plots
-- type 1: one scatter plot per `(p, K_structure, lambda, alpha)`
-- type 2: one median-time plot and one violin plot per `K_structure`
+# Appendix A timing benchmark
+
+How long does each solver take to reach the same objective gap on the same
+data? We compare Primal and Dual from `pcglassoFast` with Carter's `PCGLASSO`,
+each from two starting points. The [README](../../README.md#appendix-a-timing-benchmarks)
+gives separate instructions for rebuilding the figures from the saved results
+and repeating the benchmark.
+
+## Experimental design
+
+[0_parameters.R](0_parameters.R) defines the settings for both the simulations
+and the analysis.
+
+| Setting | Value |
+| --- | --- |
+| Graph structure | `hub_1`, `hub_09`, `AR2`, `random` |
+| Dimension $p$ | 50, 100, 150, 200, 250 |
+| Sample size | $n = 2p$ |
+| Independent instances per graph structure and dimension | $M = 10$ |
+| Penalty parameters | $\lambda \in \{0.1, 0.2\}$ and $\alpha \in \{0, 0.5\}$ |
+| Primal and Dual stopping tolerance | `tolerance_fast = 1e-8` |
+| Carter stopping threshold | `threshold_carter = 1e-5` |
+| Additional Dual fit | `strict_tolerance = 1e-10` |
+| Outer D–R cycle limit per fit | `max_cycles = 20000` |
+| Common target for the time comparison | `target_gap = 1e-4` |
+
+Each solver uses its own stopping rule. We apply the common target to the
+recorded histories after the fits finish. A solver can therefore stop normally
+without reaching the target.
+
+### Paired instances
+
+[Script 1](1_instances_construction.R) sets seed 1234 and draws independent
+Gaussian samples with mean zero and covariance $K_\star^{-1}$. Each sample
+matrix $Z$ gives one input matrix $S$ via `cov2cor(crossprod(Z) / n)`.
+The hub graphs have hub–leaf partial correlations $1/\sqrt{p}$ and $0.9/\sqrt{p}$. For
+`random`, each replication draws a new graph and edge weights. See
+[`build_K_star()`](utils.R) for all four constructions.
+
+The 200 saved matrices are shared across the four penalty pairs. For each of
+the resulting 800 problems, all three solvers start from both the identity
+(`I`) and Carter's default initial precision matrix (`C`). This gives six
+paired fits per problem and 4,800 timed fits in total.
+
+### Timing and reference values
+
+[Script 3](3_run_simulations.R) uses [script 2](2_functions_simulations.R) and
+[utils.R](utils.R) to run each fit once. The clock starts **before preparing
+the starting point**. Each history records `cycle`, `step`, `objective` and
+`elapsed` (cumulative seconds) at `start` and after each retained D or R step.
+A history can end after D. Both packages report the minimized objective $f$
+in the history. Use `fit$history` for Fast and `attr(Theta, "history")` for
+Carter. The scripts check the final objective against the returned precision
+matrix outside the timed fit.
+
+[Script 4](4_compute_best_values.R) computes a separate $f_{\mathrm{best}}$
+for every `(K_structure, p, m, lambda, alpha)`. It selects the final matrix
+with the lowest `f_end` among the six timed fits and uses it to initialize
+an additional Dual fit. This fit is excluded from the timing comparison.
+
+The reference is the **lowest objective recorded in any of the seven
+histories**, including intermediate steps. Thus
+`best_value = min(raw_min, reference_min)`. Global optimality is unknown.
+
+## Reading the figures
+
+[Script 5](5_functions_plot.R) defines the timing statistic used by both
+[script 6](6_plot.R) and [script 7](7_combine_plots.R). For a fixed graph,
+dimension, penalty pair, solver and start, let $f_{m,k}$ and $t_{m,k}$ be
+the objective and elapsed time at record $k$ of instance $m$. The time to
+reach a target $\varepsilon$ is
+
+$$
+T_m(\varepsilon) = \min\{t_{m,k} \mid f_{m,k} - f_{\mathrm{best},m} < \varepsilon\}.
+$$
+
+We use the first recorded hit, including the starting point, without
+interpolation. A missed target gives $T_m = +\infty$. The analysis floors
+finite times at 0.001 seconds to accommodate zero readings on log axes.
+The raw histories retain the original times.
+
+The median includes **all ten instances**. It averages the fifth and sixth
+ordered times, so at least six hits are needed for a finite median. For
+example, `7/10` means that seven instances reached the target and the other
+three contributed $+\infty$.
+
+- **[Time to reach each gap](../../outputs/Appendix_A_p250_lambda0_1_alpha0.png).**
+  At $p=250$, $\lambda=0.1$ and $\alpha=0$, the horizontal axis shows
+  median time in seconds and the vertical axis shows the target gap.
+  Both axes are logarithmic. We evaluate 221 targets on the grid
+  `10^seq(3, -8, by = -0.05)` and end each curve at its last finite median.
+  The dashed line and markers identify $10^{-4}$.
+- **[Time versus dimension](../../outputs/Appendix_A_median_time_vs_p.png).**
+  The 16 panels show the same median at $\varepsilon=10^{-4}$ as a function
+  of $p$. Each panel has its own linear time scale. Labels give the success
+  count whenever fewer than ten instances reached the target. An infinite
+  median leaves a gap in the line.
+  The supplementary [violin plots](plots/type_2/) show only finite times on
+  a logarithmic axis.
+- **[KKT diagnostics](../../outputs/Appendix_A_kkt_diagnostics.png).**
+  Each point represents a timed fit at its **final matrix**. The vertical
+  coordinate is $f_{\mathrm{end}} - f_{\mathrm{best}}$. A fit can reach a
+  target earlier and finish above it. In this series, both classifications
+  agree for all 4,800 fits at $10^{-4}$.
+
+### Stationarity check
+
+[Script 8](8_kkt_diagnostics.R) recomputes the Karush–Kuhn–Tucker (KKT)
+residuals for all 5,600 final matrices. Write $\Theta = D R D$ with
+$D = \operatorname{diag}(d)$ and $d_i = \sqrt{\Theta_{ii}}$. The script
+computes $B = R^{-1} - D S D$ and reports the largest of three residuals.
+
+| Component | Residual |
+| --- | --- |
+| `kkt_D` | Maximum absolute entry of $(S \circ R)d - (1-\alpha)/d$, with elementwise product and division |
+| `kkt_R_nonzero` | Maximum absolute value of $B_{ij} - \lambda\,\operatorname{sign}(R_{ij})$ over $i<j$ with $R_{ij}\ne 0$ |
+| `kkt_R_zero` | Maximum of $\max(0, \lvert B_{ij}\rvert - \lambda)$ over $i<j$ with $R_{ij}=0$ |
+
+An empty set of edges contributes zero. For display on log axes, the plot
+groups residuals at or below $10^{-7}$ and gaps at or below $10^{-12}$ at
+their respective cutoffs. The CSV retains the original values. A small
+residual indicates approximate stationarity. It does not establish local or
+global optimality.
+
+## Checks on the saved run
+
+The benchmark used R 4.4.0 with 41 workers on AMD EPYC 7413 processors.
+Script 3 took about one hour and script 4 about 80 seconds. Both completed
+with status `ok` for every fit. The longest timed and reference fits used
+13,734 and 201 cycles, respectively. If either script reports a cycle limit,
+increase `max_cycles` and repeat scripts 3 and 4 before analyzing the run.
+
+- The 1,591,288 history records yield 4,773 first hits at $10^{-4}$,
+  including 1,982 after D and 2,791 after R. Of 480 groups, 472 had ten
+  hits and 478 had a finite median.
+- Of the 27 misses, 18 were Carter fits from `C` ending at diagonal matrices
+  with KKT residuals between $0.008$ and $0.181$. The other nine came from
+  all three solvers starting at `I` on the same three `hub_09` instances
+  ($m=3,5,10$, $p=250$, $\lambda=0.2$, $\alpha=0$). These nine fits had
+  residuals below $7.1 \times 10^{-5}$ and account for the three `7/10`
+  labels in that panel.
+- The additional Dual fit improved on the best recorded timed objective in
+  753 of 800 problems. The minima tied in 36 cases. In the remaining 11,
+  `raw_min` was lower by at most $3.17 \times 10^{-10}$. In 134 reference
+  fits, an earlier objective was strictly lower than the final one.
+
+## Saved data
+
+Keep the files in [res_data/](res_data/) from the same run together.
+The suffix `M10` identifies the number of instances per graph and dimension.
+
+| Script | File | Contents |
+| --- | --- | --- |
+| 1 | `instances.RData` | 200 input matrices |
+| 3 | `raw_M10.csv.gz` | Timed histories, readable directly with `readr::read_csv()` |
+| 3 | `metadata_M10.rds` | Settings, run diagnostics and package versions in `session$otherPkgs` |
+| 3 | `final_matrices_M10.rds` | All 4,800 final precision matrices and objectives |
+| 4 | `reference_fits_M10.rds` | Selected starts, reference histories, matrices and minima |
+| 4 | `group_keys_with_best_value_M10.csv` | One reference value per problem |
+| 6 | `summary_M10.csv` | Median times and success counts for all 221 targets |
+| 6 | `time_to_target_M10.csv` | The 480 rows for the common target |
+| 8 | `kkt_diagnostics_M10.csv` | Final gaps and KKT residuals for 4,800 timed and 800 reference fits |

@@ -9,7 +9,7 @@ This repository contains code to reproduce all experiments, figures, and tables 
 
 ## Installation
 
-Install all required dependencies:
+Install all required packages before running any scripts.
 
 ```r
 # Standard CRAN packages
@@ -68,7 +68,8 @@ pcglasso_article_code/
 
 ## Reproducing Results
 
-Run any script below to generate the corresponding paper figures and tables. Output files are saved to `outputs/`.
+Run the scripts from the repository root. The sections below list the output
+locations for each experiment.
 
 ### Section 3.3: Irrepresentability Condition
 
@@ -134,29 +135,60 @@ source("experiments/Section_4_3/run_simulation.R")
 
 ### Appendix A: Timing Benchmarks
 
-Appendix A compares the time needed to reach a given objective gap as the problem dimension $p$ grows.
+The benchmark compares Primal and Dual from `pcglassoFast` with Carter's
+`PCGLASSO`, each from two starting points. Of 4,800 timed fits, 4,773 reached
+$f - f_{\mathrm{best}} < 10^{-4}$. The [benchmark protocol](experiments/Appendix_A/plan.md)
+defines the reference value, the timing rule and the KKT residuals.
 
-`experiments/Appendix_A/0_parameters.R` sets one stopping tolerance per solver
-(`tolerance_fast = 1e-8` for both Fast solvers and `threshold_carter = 1e-5` for Carter).
-The reference Dual fit uses `strict_tolerance = 1e-10`. Both packages record the
-objective and cumulative elapsed time at initialization and after each D and R step.
-Use `fit$history` for pcglassoFast and `attr(Theta, "history")` for PCGLASSO.
+#### Reproduce the figures from saved results
 
-**Migration in progress.** `2_functions_simulations.R`, `3_run_simulations.R` and
-`5_compute_best_values.R` still expect the previous tolerance grid. The full
-benchmark cannot yet run with the new settings.
+Start a fresh R session in the repository root. Use the
+[saved results](experiments/Appendix_A/res_data/) to recreate all three
+figures without rerunning the simulations.
 
-**Scripts**
-1. `0_parameters.R` — Set up benchmark parameters
-2. `1_instances_construction.R` — Generate test instances
-3. `2_functions_simulations.R` — Define benchmark functions
-4. `3_run_simulations.R` — Execute timing experiments
-5. `4_functions_plot.R` — Set up plotting utilities
-6. `5_compute_best_values.R` — Compute reference objective values
-7. `6_plot.R` — Generate individual plots
-8. `7_combine_plots.R` — Combine into final figures
+[Script 7](experiments/Appendix_A/7_combine_plots.R) writes both timing figures
+to `outputs/`. [Script 8](experiments/Appendix_A/8_kkt_diagnostics.R) writes the
+KKT table to `res_data/` and its figure to `plots/` within Appendix A. The last
+command copies that figure into `outputs/`.
 
-**Runtime**: HPC cluster (100 cores): ~5 hours
+```r
+source("experiments/Appendix_A/7_combine_plots.R")
+source("experiments/Appendix_A/8_kkt_diagnostics.R")
+file.copy("experiments/Appendix_A/plots/kkt_diagnostics.png",
+          "outputs/Appendix_A_kkt_diagnostics.png", overwrite = TRUE)
+```
+
+| Figure | What it shows |
+| --- | --- |
+| [Time to reach each objective gap](outputs/Appendix_A_p250_lambda0_1_alpha0.png) | Four graph structures at $p = 250$, $\lambda = 0.1$, $\alpha = 0$ |
+| [Median time versus dimension](outputs/Appendix_A_median_time_vs_p.png) | All 16 graph and penalty combinations at the common target $10^{-4}$ |
+| [KKT diagnostics](outputs/Appendix_A_kkt_diagnostics.png) | Stationarity residual and final objective gap for each timed fit |
+
+Optionally, run [script 6](experiments/Appendix_A/6_plot.R) to regenerate the
+two timing tables and the [individual plots](experiments/Appendix_A/plots/),
+including the supplementary violins. Scripts 6, 7 and 8 run independently.
+
+```r
+source("experiments/Appendix_A/6_plot.R")
+```
+
+#### Repeat the benchmark
+
+**Scripts 3 and 4 overwrite the stored fits and timings.** Use a separate
+working copy to keep the original measurements. Check
+[the settings](experiments/Appendix_A/0_parameters.R) and adjust
+`n_cores` in both scripts to match your available cores.
+
+```r
+# Optional. Run only to replace the supplied input matrices.
+# source("experiments/Appendix_A/1_instances_construction.R")
+
+source("experiments/Appendix_A/3_run_simulations.R")
+source("experiments/Appendix_A/4_compute_best_values.R")
+```
+
+By default, both scripts reuse `instances.RData`. After both finish successfully,
+rerun the figure commands above. Timing depends on the machine and its load.
 
 ---
 
